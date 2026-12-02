@@ -96,9 +96,6 @@
     .right { display: flex; flex-direction: column; min-width: 0; background: var(--bg); overflow: hidden; }
     .right-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bar); border-bottom: 0.5px solid var(--line); min-height: 52px; }
     .right-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; padding-left: 4px; }
-    .ext { display: flex; gap: 4px; flex-shrink: 0; }
-    .ext-btn { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-size: 13px; padding: 6px 9px; border-radius: 8px; background: var(--fill); white-space: nowrap; }
-    .ext-btn svg { width: 14px; height: 14px; }
     .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
     .pdf-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 0.5px solid var(--line); background: var(--panel); font-size: 13px; }
@@ -133,6 +130,28 @@
     .scrim { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.25); z-index: 20; }
     .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: var(--bar); box-shadow: 0 6px 24px rgba(0,0,0,0.15); padding: 10px 18px; border-radius: 99px; font-size: 14px; opacity: 0; transition: 0.25s; pointer-events: none; z-index: 50; white-space: nowrap; }
     .toast.show { opacity: 1; }
+    .text-link { color: var(--accent); font-size: 14px; padding: 6px 8px; flex-shrink: 0; }
+    /* 作品詳細 */
+    .detail-view { flex: 1; min-height: 0; overflow: auto; background: var(--bg); }
+    .detail { max-width: 640px; margin: 0 auto; padding: 20px 16px 60px; }
+    .section-label { font-size: 13px; color: var(--muted); margin: 22px 16px 7px; }
+    .section-note { font-size: 13px; color: var(--muted); margin: 8px 16px 0; line-height: 1.6; }
+    .group { background: var(--panel); border-radius: 12px; overflow: hidden; }
+    .field { width: 100%; border: none; background: transparent; padding: 12px 16px; font-size: 17px; outline: none; }
+    .field.area { min-height: 120px; resize: vertical; line-height: 1.7; display: block; }
+    .group-btn { display: block; width: 100%; text-align: left; padding: 13px 16px; font-size: 16px; color: var(--accent); }
+    .mat-row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; }
+    .mat-row + .mat-row { border-top: 0.5px solid var(--line); }
+    .mat-icon { width: 30px; height: 36px; border-radius: 4px; background: #e5484d; color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; flex-shrink: 0; }
+    .mat-name { flex: 1; min-width: 0; }
+    .mat-name b { display: block; font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mat-name small { color: var(--muted); font-size: 12px; }
+    .mat-row button { font-size: 14px; color: var(--accent); white-space: nowrap; }
+    .mat-row button.del { color: var(--danger); }
+    .mat-empty { padding: 14px 16px; color: var(--muted); font-size: 14px; }
+    .btn-primary { background: var(--accent); color: #fff; border-radius: 10px; padding: 9px 16px; font-size: 15px; font-weight: 500; }
+    .pdf-empty .btn-primary { margin-top: 14px; }
+    body.view-detail .toolbar, body.view-detail .counts .count:first-child { display: none; }
   </style>
 </head>
 <body>
@@ -149,11 +168,11 @@
       <div class="topbar">
         <button class="icon-btn" id="leftBtn" title="メニューの表示切替"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
         <div class="crumb" id="crumb"></div>
-        <span class="preview-badge">プレビュー（保存されません）</span>
+        <span class="preview-badge">プレビュー</span>
         <div class="counts" id="counts"></div>
-        <button class="icon-btn on" id="rightBtn" title="設定資料・調べものの表示切替"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
+        <button class="icon-btn on" id="rightBtn" title="設定資料の表示／非表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
       </div>
-      <div class="toolbar">
+      <div class="toolbar" id="toolbar">
         <div class="tool-scroll">
           <button class="tool edit-only" data-demo="縦書き">縦書き</button>
           <button class="tool edit-only" id="focusBtn">集中<kbd>⌘.</kbd></button>
@@ -168,7 +187,20 @@
         </div>
         <span class="save-state">☁ 同期済み</span>
       </div>
-      <div class="editor"><textarea class="body-input" id="body" spellcheck="false"></textarea></div>
+      <div class="editor" id="editorView"><textarea class="body-input" id="body" spellcheck="false"></textarea></div>
+      <div class="detail-view" id="detailView" hidden>
+        <div class="detail">
+          <div class="section-label">作品名</div>
+          <div class="group"><input class="field" id="workTitle" type="text"></div>
+          <div class="section-label">あらすじ</div>
+          <div class="group"><textarea class="field area" id="synopsis" placeholder="あらすじを入力…"></textarea></div>
+          <div class="section-label">設定資料</div>
+          <div class="group" id="matList"></div>
+          <div class="group" style="margin-top:12px"><button class="group-btn" id="addMatBtn">＋ 設定資料（PDF）を追加</button></div>
+          <p class="section-note">ここに追加したPDFが、本文画面の右の列に表示されます。プレビューでは、この端末のブラウザ内に保存します（本番ではクラウドに保存し、他の端末でも開けるようにする予定）。</p>
+        </div>
+      </div>
+      <input type="file" id="matFile" accept="application/pdf" multiple hidden>
     </main>
 
     <div class="splitter" id="splitter" title="ドラッグで幅を変更"></div>
@@ -177,25 +209,18 @@
     <aside class="right">
       <div class="right-head">
         <div class="right-title">設定資料</div>
-        <div class="ext">
-          <button class="ext-btn" id="kindleBtn" title="Kindle を新しいウィンドウで開く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/></svg>Kindle</button>
-          <button class="ext-btn" id="aiBtn" title="AIアプリを新しいウィンドウで開く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>AI</button>
-        </div>
+        <button class="text-link" id="manageBtn" title="作品詳細で設定資料を追加・削除">管理</button>
       </div>
 
       <section class="pane" id="pane-pdf">
         <div class="pdf-bar">
-          <select id="pdfSelect">
-            <option value="sample">サンプル設定資料.pdf</option>
-            <option value="local">この端末のPDFを開く…</option>
-          </select>
+          <select id="pdfSelect"></select>
           <button class="nav" id="prevPg" title="前のページ">‹</button>
           <span class="pg" id="pgInfo">– / –</span>
           <button class="nav" id="nextPg" title="次のページ">›</button>
           <button class="nav" id="zoomOut" title="縮小">−</button>
           <button class="nav" id="zoomIn" title="拡大">＋</button>
         </div>
-        <input type="file" id="pdfFile" accept="application/pdf" hidden>
         <div class="pdf-pages" id="pdfPages"><div class="pdf-msg">読み込み中…</div></div>
       </section>
 
@@ -209,9 +234,6 @@
   <script>
   (() => {
     'use strict';
-    // 外部アプリのURL（本番では設定で変更できるようにする想定）
-    const KINDLE_URL = 'https://read.amazon.co.jp/kindle-library';
-    const AI_URL = 'https://claude.ai/new';
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) document.documentElement.classList.add('apple');
@@ -225,17 +247,19 @@
       { title: '脱走', goal: 900, done: false, body: '　灰の砦の朝は、いつも霧から始まる。\n　アルトは見張り台の上で、左手を握りしめた。' },
       { title: '村での暮らし', goal: 22000, done: false, body: '' }
     ]};
-    let cur = 0;
+    let cur = 0, view = 'chapter'; // 'chapter'＝本文 / 'detail'＝作品詳細
     const count = (s) => [...s.replace(/\s/g, '')].length;
     function renderTree() {
       const ch = work.chapters;
       const total = ch.reduce((a, c) => a + count(c.body), 0), goal = ch.reduce((a, c) => a + c.goal, 0);
       $('tree').innerHTML = `<div class="work-card"><div class="work-row"><span class="tw">▼</span><span class="name">${esc(work.title)}</span><span class="mini">${total.toLocaleString()}/${goal.toLocaleString()}</span></div>` +
-        ch.map((c, i) => `<div class="ch-row${i === cur ? ' active' : ''}" data-i="${i}"><span class="check${c.done ? ' on' : ''}" data-check="${i}">✓</span><span class="name">${esc(c.title)}</span><span class="mini${c.goal && count(c.body) >= c.goal ? ' done' : ''}">${count(c.body).toLocaleString()}/${c.goal.toLocaleString()}</span></div>`).join('') + '</div>';
+        ch.map((c, i) => `<div class="ch-row${i === cur && view === 'chapter' ? ' active' : ''}" data-i="${i}"><span class="check${c.done ? ' on' : ''}" data-check="${i}">✓</span><span class="name">${esc(c.title)}</span><span class="mini${c.goal && count(c.body) >= c.goal ? ' done' : ''}">${count(c.body).toLocaleString()}/${c.goal.toLocaleString()}</span></div>`).join('') + '</div>';
+      $('tree').querySelector('.work-row').classList.toggle('active', view === 'detail');
+      $('tree').querySelector('.work-row').addEventListener('click', () => { view = 'detail'; render(); document.body.classList.remove('drawer'); });
       $('tree').querySelectorAll('.ch-row').forEach((r) => r.addEventListener('click', (e) => {
         const ci = e.target.closest('[data-check]');
         if (ci) { const c = work.chapters[+ci.dataset.check]; c.done = !c.done; renderTree(); return; }
-        cur = +r.dataset.i; render(); document.body.classList.remove('drawer');
+        cur = +r.dataset.i; view = 'chapter'; render(); document.body.classList.remove('drawer');
       }));
     }
     function renderCounts() {
@@ -245,11 +269,24 @@
     }
     function render() {
       const c = work.chapters[cur];
-      $('crumb').innerHTML = `<a>‹ ${esc(work.title)}</a><b>${esc(c.title)}</b>`;
-      $('body').value = c.body;
-      $('body').placeholder = '本文を書きましょう…';
+      document.body.classList.toggle('view-detail', view === 'detail');
+      $('editorView').hidden = view === 'detail';
+      $('detailView').hidden = view !== 'detail';
+      if (view === 'detail') {
+        $('crumb').innerHTML = '<b>作品詳細</b>';
+        $('workTitle').value = work.title;
+        $('synopsis').value = work.synopsis || '';
+        renderMatList();
+      } else {
+        $('crumb').innerHTML = `<a id="crumbBack">‹ ${esc(work.title)}</a><b>${esc(c.title)}</b>`;
+        $('crumbBack').addEventListener('click', () => { view = 'detail'; render(); });
+        $('body').value = c.body;
+        $('body').placeholder = '本文を書きましょう…';
+      }
       renderTree(); renderCounts();
     }
+    $('workTitle').addEventListener('input', (e) => { work.title = e.target.value; renderTree(); });
+    $('synopsis').addEventListener('input', (e) => { work.synopsis = e.target.value; });
     $('body').addEventListener('input', () => { work.chapters[cur].body = $('body').value; renderCounts(); renderTree(); });
     document.querySelectorAll('[data-ins]').forEach((b) => { b.addEventListener('pointerdown', (e) => e.preventDefault()); b.addEventListener('click', () => { $('body').focus(); document.execCommand('insertText', false, b.dataset.ins); }); });
     document.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => toast(`「${b.dataset.demo}」は本番のアプリと同じ動きになります`)));
@@ -263,9 +300,15 @@
       else document.body.classList.toggle('no-left');
     });
     const syncRightBtn = () => $('rightBtn').classList.toggle('on', !document.body.classList.contains('no-right'));
-    $('rightBtn').addEventListener('click', () => { document.body.classList.toggle('no-right'); syncRightBtn(); setTimeout(renderPdf, 50); });
-    // iPhone など狭い画面では、最初は資料を閉じて本文を広く
-    if (matchMedia('(max-width: 899px)').matches) document.body.classList.add('no-right');
+    $('rightBtn').addEventListener('click', () => {
+      document.body.classList.toggle('no-right');
+      const open = !document.body.classList.contains('no-right');
+      ls.set('noverun-preview:right-open', open);
+      syncRightBtn(); setTimeout(renderPdf, 50);
+      toast(open ? '設定資料を表示しました' : '設定資料を非表示にしました');
+    });
+    // 設定資料は最初は表示。手動で非表示にしたらその状態を覚える
+    if (ls.get('noverun-preview:right-open', true) === false) document.body.classList.add('no-right');
     syncRightBtn();
     $('scrim').addEventListener('click', () => document.body.classList.remove('drawer', 'sheet'));
     $('focusBtn').addEventListener('click', () => { document.body.classList.toggle('focus'); $('focusBtn').classList.toggle('on'); });
@@ -282,10 +325,6 @@
       const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); ls.set('noverun-preview:right-w', parseInt(getComputedStyle(document.documentElement).getPropertyValue('--right-w'), 10)); renderPdf(); };
       window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
     });
-
-    // ===== 外部アプリを開く =====
-    $('kindleBtn').addEventListener('click', () => window.open(KINDLE_URL, 'noverun-kindle'));
-    $('aiBtn').addEventListener('click', () => window.open(AI_URL, 'noverun-ai'));
 
     // ===== 設定資料（PDF.js で表示） =====
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-3.11.174/pdf.worker.min.js';
@@ -336,19 +375,75 @@
     $('prevPg').addEventListener('click', () => goPage(-1)); $('nextPg').addEventListener('click', () => goPage(1));
     $('zoomIn').addEventListener('click', () => { zoom = Math.min(zoom + 0.25, 3); renderPdf(); });
     $('zoomOut').addEventListener('click', () => { zoom = Math.max(zoom - 0.25, 0.5); renderPdf(); });
-    $('pdfSelect').addEventListener('change', () => {
-      if ($('pdfSelect').value === 'local') { $('pdfFile').click(); $('pdfSelect').value = 'sample'; }
-      else openPdf({ url: 'preview/sample-settei.pdf' });
+    // ===== 設定資料の保存（作品詳細）：一覧は localStorage、PDF本体は IndexedDB =====
+    const SAMPLE = { id: 'sample', name: 'サンプル設定資料.pdf', size: 289002, sample: true };
+    let materials = ls.get('noverun-preview:materials', [SAMPLE]);
+    const saveMaterials = () => ls.set('noverun-preview:materials', materials);
+    const idb = (() => {
+      let dbp = null;
+      const open = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('noverun-preview', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+      const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('files', mode); const q = fn(t.objectStore('files')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+      return { put: (k, v) => tx('readwrite', (s) => s.put(v, k)), get: (k) => tx('readonly', (s) => s.get(k)), del: (k) => tx('readwrite', (s) => s.delete(k)) };
+    })();
+    const fmtSize = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+    let currentMat = ls.get('noverun-preview:current-mat', null);
+    function renderMatList() {
+      const box = $('matList');
+      if (!materials.length) { box.innerHTML = '<div class="mat-empty">設定資料はまだありません。</div>'; return; }
+      box.innerHTML = materials.map((m) => `<div class="mat-row" data-id="${esc(m.id)}"><span class="mat-icon">PDF</span><span class="mat-name"><b>${esc(m.name)}</b><small>${fmtSize(m.size)}${m.sample ? '・サンプル' : ''}</small></span><button data-act="show">表示</button><button class="del" data-act="del">削除</button></div>`).join('');
+      box.querySelectorAll('.mat-row').forEach((row) => row.addEventListener('click', async (e) => {
+        const act = e.target.dataset.act; if (!act) return;
+        const m = materials.find((x) => x.id === row.dataset.id); if (!m) return;
+        if (act === 'show') {
+          if (document.body.classList.contains('no-right')) $('rightBtn').click();
+          selectMat(m.id);
+        } else if (confirm(`「${m.name}」を設定資料から削除しますか？`)) {
+          materials = materials.filter((x) => x !== m); saveMaterials();
+          if (!m.sample) idb.del(m.id).catch(() => {});
+          if (currentMat === m.id) currentMat = null;
+          renderMatList(); renderPdfSelect(); toast('削除しました');
+        }
+      }));
+    }
+    function renderPdfSelect() {
+      const sel = $('pdfSelect');
+      sel.innerHTML = materials.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+      sel.disabled = !materials.length;
+      if (!materials.length) {
+        pdf = null; $('pgInfo').textContent = '– / –';
+        $('pdfPages').innerHTML = '<div class="pdf-msg pdf-empty">この作品の設定資料はまだありません。<br>作品詳細の「設定資料」から PDF を追加してください。<br><button class="btn-primary" id="goDetail">作品詳細を開く</button></div>';
+        $('goDetail').addEventListener('click', () => { view = 'detail'; render(); });
+        return;
+      }
+      if (!materials.some((m) => m.id === currentMat)) currentMat = materials[0].id;
+      sel.value = currentMat;
+      selectMat(currentMat);
+    }
+    async function selectMat(id) {
+      const m = materials.find((x) => x.id === id); if (!m) return;
+      currentMat = id; ls.set('noverun-preview:current-mat', id); $('pdfSelect').value = id;
+      if (m.sample) return openPdf({ url: 'preview/sample-settei.pdf' });
+      try { const buf = await idb.get(id); if (!buf) throw 0; openPdf({ data: new Uint8Array(buf) }); }
+      catch { $('pdfPages').innerHTML = '<div class="pdf-msg">この資料を読み込めませんでした</div>'; }
+    }
+    $('pdfSelect').addEventListener('change', () => selectMat($('pdfSelect').value));
+    $('manageBtn').addEventListener('click', () => { view = 'detail'; render(); });
+    $('addMatBtn').addEventListener('click', () => $('matFile').click());
+    $('matFile').addEventListener('change', async (e) => {
+      const files = [...e.target.files]; e.target.value = '';
+      let last = null;
+      for (const f of files) {
+        if (f.type && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) { toast('PDFファイルを選んでください'); continue; }
+        const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        try { await idb.put(id, await f.arrayBuffer()); } catch { toast('保存できませんでした（容量不足の可能性）'); continue; }
+        materials.push({ id, name: f.name, size: f.size }); last = id;
+      }
+      saveMaterials(); renderMatList();
+      if (last) { currentMat = last; renderPdfSelect(); toast('設定資料を追加しました'); }
     });
-    $('pdfFile').addEventListener('change', async (e) => {
-      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-      const opt = document.createElement('option'); opt.value = 'file'; opt.textContent = f.name;
-      $('pdfSelect').insertBefore(opt, $('pdfSelect').lastElementChild); $('pdfSelect').value = 'file';
-      openPdf({ data: new Uint8Array(await f.arrayBuffer()) });
-      toast('この端末のPDFを表示しています（プレビューでは保存しません）');
-    });
+
     let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderPdf, 200); });
-    openPdf({ url: 'preview/sample-settei.pdf' });
+    renderPdfSelect();
 
     render();
   })();
