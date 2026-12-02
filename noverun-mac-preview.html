@@ -115,6 +115,12 @@
     .search-bar input { flex: 1; min-width: 0; border: none; border-radius: 9px; background: var(--fill); padding: 8px 12px; font-size: 16px; outline: none; }
     .btn-primary { background: var(--accent); color: #fff; border-radius: 9px; padding: 8px 14px; font-weight: 600; font-size: 14px; white-space: nowrap; }
     .search-body { flex: 1; overflow: auto; padding: 10px; }
+    .web-tools { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 0.5px solid var(--line); background: var(--panel); font-size: 13px; flex-wrap: wrap; }
+    .web-tools select { flex: 1; min-width: 120px; font-size: 13px; padding: 5px 6px; border-radius: 7px; border: 0.5px solid var(--line); background: var(--bg); }
+    .web-tools button { color: var(--accent); font-size: 13px; white-space: nowrap; }
+    .web-frame-wrap { flex: 1; min-height: 0; position: relative; background: var(--panel); }
+    .web-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+    .web-frame-wrap .hint { padding: 14px; }
     .hint { color: var(--muted); font-size: 13px; line-height: 1.7; padding: 6px 4px; }
     .result { background: var(--panel); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
     .result h4 { margin: 0 0 4px; font-size: 15px; color: var(--accent); }
@@ -128,22 +134,23 @@
     .link-row a, .link-row button { color: var(--accent); font-size: 13px; text-decoration: none; }
     .back { color: var(--accent); font-size: 14px; margin-bottom: 8px; display: inline-block; }
 
-    /* iPhone・iPad：閲覧向け（編集ツールは隠し、資料はシートで重ねて表示） */
-    body.viewer .toolbar .edit-only { display: none; }
-    body.viewer .body-input { pointer-events: auto; }
-    @media (max-width: 1100px), (pointer: coarse) {
-      .app { grid-template-columns: 280px minmax(0, 1fr) 0 0 !important; }
-      body.no-left .app { grid-template-columns: 0 minmax(0, 1fr) 0 0 !important; }
-      .splitter { display: none; }
-      .right { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 92vw); z-index: 30; box-shadow: var(--shadow); transform: translateX(100%); transition: transform 0.25s; visibility: visible !important; }
-      body.sheet .right { transform: translateX(0); }
-      body.sheet .scrim { display: block; }
-    }
-    @media (max-width: 760px) {
-      .app { grid-template-columns: 0 minmax(0, 1fr) 0 0 !important; }
+    /* 幅 900〜1099px（iPad横向き・狭いMacウィンドウ）：本文と資料を横に並べ、メニューは重ねて表示 */
+    @media (max-width: 1099px) {
+      .app, body.no-left .app { grid-template-columns: 0 minmax(0, 1fr) 6px var(--right-w); }
+      body.no-right .app, body.no-left.no-right .app { grid-template-columns: 0 minmax(0, 1fr) 0 0; }
       .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); z-index: 30; box-shadow: var(--shadow); transform: translateX(-100%); transition: transform 0.25s; visibility: visible !important; }
       body.drawer .sidebar { transform: translateX(0); }
       body.drawer .scrim { display: block; }
+    }
+    /* 幅 900px未満（iPhone・iPad縦向き）：上に本文、下に資料の上下2段（どちらも操作できる） */
+    @media (max-width: 899px) {
+      .app, body.no-left .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) var(--bottom-h, 45%); }
+      body.no-right .app, body.no-left.no-right .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 0; }
+      .app > .main { grid-column: 1; grid-row: 1; }
+      .app > .right { grid-column: 1; grid-row: 2; border-top: 0.5px solid var(--line); }
+      .splitter { display: none; }
+    }
+    @media (max-width: 760px) {
       .counts .count small { display: none; }
       .editor { padding: 18px 16px 0; }
       .preview-badge { display: none; }
@@ -174,7 +181,6 @@
       <div class="toolbar">
         <div class="tool-scroll">
           <button class="tool edit-only" data-demo="縦書き">縦書き</button>
-          <button class="tool" id="viewerBtn" title="iPhone/iPad の閲覧表示を試す">閲覧表示</button>
           <button class="tool edit-only" id="focusBtn">集中<kbd>⌘.</kbd></button>
           <span class="sep edit-only"></span>
           <button class="tool edit-only" data-demo="ルビ">ルビ</button>
@@ -198,6 +204,7 @@
         <div class="seg" id="seg">
           <button data-tab="pdf" class="on">設定資料</button>
           <button data-tab="search">調べもの</button>
+          <button data-tab="web">Web</button>
         </div>
         <div class="ext">
           <button class="ext-btn" id="kindleBtn" title="Kindle を新しいウィンドウで開く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/></svg>Kindle</button>
@@ -219,6 +226,23 @@
         </div>
         <input type="file" id="pdfFile" accept="application/pdf" hidden>
         <div class="pdf-pages" id="pdfPages"><div class="pdf-msg">読み込み中…</div></div>
+      </section>
+
+      <section class="pane" id="pane-web" hidden>
+        <form class="search-bar" id="webForm">
+          <input id="webUrl" type="url" inputmode="url" placeholder="表示したいURL（https://…）" autocomplete="off">
+          <button class="btn-primary" type="submit">表示</button>
+        </form>
+        <div class="web-tools">
+          <select id="webSaved"><option value="">登録したページ…</option></select>
+          <button id="webSave" title="今のURLを登録">＋ 登録</button>
+          <button id="webDel" title="選んだURLを登録から外す">削除</button>
+          <button id="webOpen" title="新しいウィンドウで開く">別ウィンドウで開く ↗</button>
+        </div>
+        <div class="web-frame-wrap">
+          <iframe id="webFrame" title="Web" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+          <p class="hint" id="webHint">URLを入れて「表示」を押すと、ここにページを表示します。<br><br>Google・Amazon（Kindle）・X・claude.ai など多くのサイトは、他のアプリの中への表示を禁止しています。空白やエラーになったときは「別ウィンドウで開く」を使ってください。<br><br>表示できる例：自分で公開しているページ、Googleドキュメントの「ウェブに公開」したページ、埋め込みを許可している資料サイトなど。</p>
+        </div>
       </section>
 
       <section class="pane" id="pane-search" hidden>
@@ -289,28 +313,21 @@
     $('fontUp').addEventListener('click', () => setFs(1)); $('fontDown').addEventListener('click', () => setFs(-1));
 
     // ===== レイアウト：左右の表示切替・幅変更・閲覧表示 =====
-    const compact = () => matchMedia('(max-width: 1100px), (pointer: coarse)').matches;
     $('leftBtn').addEventListener('click', () => {
-      if (matchMedia('(max-width: 760px)').matches) document.body.classList.add('drawer');
+      if (matchMedia('(max-width: 1099px)').matches) document.body.classList.add('drawer');
       else document.body.classList.toggle('no-left');
     });
-    $('rightBtn').addEventListener('click', () => {
-      if (compact()) document.body.classList.toggle('sheet');
-      else { document.body.classList.toggle('no-right'); $('rightBtn').classList.toggle('on', !document.body.classList.contains('no-right')); }
-    });
+    const syncRightBtn = () => $('rightBtn').classList.toggle('on', !document.body.classList.contains('no-right'));
+    $('rightBtn').addEventListener('click', () => { document.body.classList.toggle('no-right'); syncRightBtn(); setTimeout(renderPdf, 50); });
+    // iPhone など狭い画面では、最初は資料を閉じて本文を広く
+    if (matchMedia('(max-width: 899px)').matches) document.body.classList.add('no-right');
+    syncRightBtn();
     $('scrim').addEventListener('click', () => document.body.classList.remove('drawer', 'sheet'));
     $('focusBtn').addEventListener('click', () => { document.body.classList.toggle('focus'); $('focusBtn').classList.toggle('on'); });
     document.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === '.') { e.preventDefault(); $('focusBtn').click(); }
       if (e.key === 'Escape') { document.body.classList.remove('focus', 'drawer', 'sheet'); $('focusBtn').classList.remove('on'); }
     });
-    function setViewer(on) {
-      document.body.classList.toggle('viewer', on);
-      $('body').readOnly = on;
-      $('viewerBtn').classList.toggle('on', on);
-    }
-    $('viewerBtn').addEventListener('click', () => { setViewer(!document.body.classList.contains('viewer')); toast(document.body.classList.contains('viewer') ? 'iPhone・iPad向けの閲覧表示です' : 'Mac向けの編集表示に戻しました'); });
-    if (compact()) setViewer(true);
     // 右の列の幅をドラッグで変更（端末に記憶）
     const savedW = ls.get('noverun-preview:right-w', 400);
     document.documentElement.style.setProperty('--right-w', savedW + 'px');
@@ -331,6 +348,7 @@
       $('seg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
       $('pane-pdf').hidden = b.dataset.tab !== 'pdf';
       $('pane-search').hidden = b.dataset.tab !== 'search';
+      $('pane-web').hidden = b.dataset.tab !== 'web';
       if (b.dataset.tab === 'search') setTimeout(() => $('q').focus(), 0);
     });
 
@@ -396,6 +414,28 @@
     });
     let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderPdf, 200); });
     openPdf({ url: 'preview/sample-settei.pdf' });
+
+    // ===== Web（指定したURLを表示） =====
+    const normUrl = (u) => { u = u.trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
+    let webSaved = ls.get('noverun-preview:web', []);
+    function renderSaved() {
+      $('webSaved').innerHTML = '<option value="">登録したページ…</option>' + webSaved.map((u) => `<option value="${esc(u)}">${esc(u.replace(/^https?:\/\//, ''))}</option>`).join('');
+    }
+    function showUrl(u) {
+      const url = normUrl(u);
+      if (!url) { toast('URLの形式が正しくありません'); return; }
+      $('webUrl').value = url;
+      $('webFrame').hidden = false; $('webHint').hidden = true;
+      $('webFrame').src = url;
+      ls.set('noverun-preview:web-last', url);
+    }
+    $('webForm').addEventListener('submit', (e) => { e.preventDefault(); showUrl($('webUrl').value); });
+    $('webSaved').addEventListener('change', () => { if ($('webSaved').value) showUrl($('webSaved').value); });
+    $('webSave').addEventListener('click', () => { const u = normUrl($('webUrl').value); if (!u) { toast('先にURLを入れてください'); return; } if (!webSaved.includes(u)) { webSaved.push(u); ls.set('noverun-preview:web', webSaved); renderSaved(); } $('webSaved').value = u; toast('登録しました'); });
+    $('webDel').addEventListener('click', () => { const u = $('webSaved').value; if (!u) return; webSaved = webSaved.filter((x) => x !== u); ls.set('noverun-preview:web', webSaved); renderSaved(); toast('登録から外しました'); });
+    $('webOpen').addEventListener('click', () => { const u = normUrl($('webUrl').value); if (u) window.open(u, 'noverun-web'); else toast('先にURLを入れてください'); });
+    renderSaved();
+    { const last = ls.get('noverun-preview:web-last', ''); if (last) $('webUrl').value = last; }
 
     // ===== 調べもの（Wikipedia 日本語版） =====
     const WIKI = 'https://ja.wikipedia.org';
