@@ -95,9 +95,7 @@
     /* 右：設定資料・調べもの */
     .right { display: flex; flex-direction: column; min-width: 0; background: var(--bg); overflow: hidden; }
     .right-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bar); border-bottom: 0.5px solid var(--line); min-height: 52px; }
-    .seg { display: flex; background: var(--fill); border-radius: 9px; padding: 2px; flex: 1; min-width: 0; }
-    .seg button { flex: 1; padding: 6px 4px; font-size: 13px; border-radius: 7px; white-space: nowrap; }
-    .seg button.on { background: var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,0.12); font-weight: 600; }
+    .right-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; padding-left: 4px; }
     .ext { display: flex; gap: 4px; flex-shrink: 0; }
     .ext-btn { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-size: 13px; padding: 6px 9px; border-radius: 8px; background: var(--fill); white-space: nowrap; }
     .ext-btn svg { width: 14px; height: 14px; }
@@ -110,29 +108,6 @@
     .pdf-pages { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .pdf-pages canvas { background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.15); border-radius: 2px; max-width: none; }
     .pdf-msg { color: var(--muted); font-size: 13px; padding: 30px 10px; text-align: center; }
-
-    .search-bar { display: flex; gap: 6px; padding: 10px; border-bottom: 0.5px solid var(--line); background: var(--panel); }
-    .search-bar input { flex: 1; min-width: 0; border: none; border-radius: 9px; background: var(--fill); padding: 8px 12px; font-size: 16px; outline: none; }
-    .btn-primary { background: var(--accent); color: #fff; border-radius: 9px; padding: 8px 14px; font-weight: 600; font-size: 14px; white-space: nowrap; }
-    .search-body { flex: 1; overflow: auto; padding: 10px; }
-    .web-tools { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 0.5px solid var(--line); background: var(--panel); font-size: 13px; flex-wrap: wrap; }
-    .web-tools select { flex: 1; min-width: 120px; font-size: 13px; padding: 5px 6px; border-radius: 7px; border: 0.5px solid var(--line); background: var(--bg); }
-    .web-tools button { color: var(--accent); font-size: 13px; white-space: nowrap; }
-    .web-frame-wrap { flex: 1; min-height: 0; position: relative; background: var(--panel); }
-    .web-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
-    .web-frame-wrap .hint { padding: 14px; }
-    .hint { color: var(--muted); font-size: 13px; line-height: 1.7; padding: 6px 4px; }
-    .result { background: var(--panel); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
-    .result h4 { margin: 0 0 4px; font-size: 15px; color: var(--accent); }
-    .result p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
-    .summary { background: var(--panel); border-radius: 12px; padding: 14px; }
-    .summary img { float: right; max-width: 110px; max-height: 140px; border-radius: 8px; margin: 0 0 8px 10px; }
-    .summary h3 { margin: 0 0 2px; font-size: 18px; }
-    .summary .desc { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
-    .summary p { font-size: 14px; line-height: 1.8; margin: 0 0 12px; }
-    .link-row { display: flex; gap: 12px; flex-wrap: wrap; clear: both; }
-    .link-row a, .link-row button { color: var(--accent); font-size: 13px; text-decoration: none; }
-    .back { color: var(--accent); font-size: 14px; margin-bottom: 8px; display: inline-block; }
 
     /* 幅 900〜1099px（iPad横向き・狭いMacウィンドウ）：本文と資料を横に並べ、メニューは重ねて表示 */
     @media (max-width: 1099px) {
@@ -201,11 +176,7 @@
     <!-- 右：設定資料・調べもの -->
     <aside class="right">
       <div class="right-head">
-        <div class="seg" id="seg">
-          <button data-tab="pdf" class="on">設定資料</button>
-          <button data-tab="search">調べもの</button>
-          <button data-tab="web">Web</button>
-        </div>
+        <div class="right-title">設定資料</div>
         <div class="ext">
           <button class="ext-btn" id="kindleBtn" title="Kindle を新しいウィンドウで開く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/></svg>Kindle</button>
           <button class="ext-btn" id="aiBtn" title="AIアプリを新しいウィンドウで開く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>AI</button>
@@ -228,32 +199,6 @@
         <div class="pdf-pages" id="pdfPages"><div class="pdf-msg">読み込み中…</div></div>
       </section>
 
-      <section class="pane" id="pane-web" hidden>
-        <form class="search-bar" id="webForm">
-          <input id="webUrl" type="url" inputmode="url" placeholder="表示したいURL（https://…）" autocomplete="off">
-          <button class="btn-primary" type="submit">表示</button>
-        </form>
-        <div class="web-tools">
-          <select id="webSaved"><option value="">登録したページ…</option></select>
-          <button id="webSave" title="今のURLを登録">＋ 登録</button>
-          <button id="webDel" title="選んだURLを登録から外す">削除</button>
-          <button id="webOpen" title="新しいウィンドウで開く">別ウィンドウで開く ↗</button>
-        </div>
-        <div class="web-frame-wrap">
-          <iframe id="webFrame" title="Web" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
-          <p class="hint" id="webHint">URLを入れて「表示」を押すと、ここにページを表示します。<br><br>Google・Amazon（Kindle）・X・claude.ai など多くのサイトは、他のアプリの中への表示を禁止しています。空白やエラーになったときは「別ウィンドウで開く」を使ってください。<br><br>表示できる例：自分で公開しているページ、Googleドキュメントの「ウェブに公開」したページ、埋め込みを許可している資料サイトなど。</p>
-        </div>
-      </section>
-
-      <section class="pane" id="pane-search" hidden>
-        <form class="search-bar" id="searchForm">
-          <input id="q" type="search" placeholder="Wikipediaで調べる（例：中世の城）" autocomplete="off">
-          <button class="btn-primary" type="submit">検索</button>
-        </form>
-        <div class="search-body" id="searchBody">
-          <p class="hint">調べたい言葉を入れると、Wikipedia（日本語版）の記事を探して要約を表示します。<br>一般のWeb検索は「Googleで検索」から Safari の別ウィンドウで開きます。</p>
-        </div>
-      </section>
     </aside>
     <!-- 重ねて表示するメニュー・資料の背面を暗くする（同じ重なりの中に置く） -->
     <div class="scrim" id="scrim"></div>
@@ -342,16 +287,6 @@
     $('kindleBtn').addEventListener('click', () => window.open(KINDLE_URL, 'noverun-kindle'));
     $('aiBtn').addEventListener('click', () => window.open(AI_URL, 'noverun-ai'));
 
-    // ===== タブ =====
-    $('seg').addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return;
-      $('seg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-      $('pane-pdf').hidden = b.dataset.tab !== 'pdf';
-      $('pane-search').hidden = b.dataset.tab !== 'search';
-      $('pane-web').hidden = b.dataset.tab !== 'web';
-      if (b.dataset.tab === 'search') setTimeout(() => $('q').focus(), 0);
-    });
-
     // ===== 設定資料（PDF.js で表示） =====
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-3.11.174/pdf.worker.min.js';
     let pdf = null, zoom = 1, renderToken = 0;
@@ -414,62 +349,6 @@
     });
     let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderPdf, 200); });
     openPdf({ url: 'preview/sample-settei.pdf' });
-
-    // ===== Web（指定したURLを表示） =====
-    const normUrl = (u) => { u = u.trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
-    let webSaved = ls.get('noverun-preview:web', []);
-    function renderSaved() {
-      $('webSaved').innerHTML = '<option value="">登録したページ…</option>' + webSaved.map((u) => `<option value="${esc(u)}">${esc(u.replace(/^https?:\/\//, ''))}</option>`).join('');
-    }
-    function showUrl(u) {
-      const url = normUrl(u);
-      if (!url) { toast('URLの形式が正しくありません'); return; }
-      $('webUrl').value = url;
-      $('webFrame').hidden = false; $('webHint').hidden = true;
-      $('webFrame').src = url;
-      ls.set('noverun-preview:web-last', url);
-    }
-    $('webForm').addEventListener('submit', (e) => { e.preventDefault(); showUrl($('webUrl').value); });
-    $('webSaved').addEventListener('change', () => { if ($('webSaved').value) showUrl($('webSaved').value); });
-    $('webSave').addEventListener('click', () => { const u = normUrl($('webUrl').value); if (!u) { toast('先にURLを入れてください'); return; } if (!webSaved.includes(u)) { webSaved.push(u); ls.set('noverun-preview:web', webSaved); renderSaved(); } $('webSaved').value = u; toast('登録しました'); });
-    $('webDel').addEventListener('click', () => { const u = $('webSaved').value; if (!u) return; webSaved = webSaved.filter((x) => x !== u); ls.set('noverun-preview:web', webSaved); renderSaved(); toast('登録から外しました'); });
-    $('webOpen').addEventListener('click', () => { const u = normUrl($('webUrl').value); if (u) window.open(u, 'noverun-web'); else toast('先にURLを入れてください'); });
-    renderSaved();
-    { const last = ls.get('noverun-preview:web-last', ''); if (last) $('webUrl').value = last; }
-
-    // ===== 調べもの（Wikipedia 日本語版） =====
-    const WIKI = 'https://ja.wikipedia.org';
-    $('searchForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const q = $('q').value.trim(); if (!q) return;
-      const body = $('searchBody');
-      body.innerHTML = '<p class="hint">検索中…</p>';
-      try {
-        const r = await fetch(`${WIKI}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=8&format=json&origin=*`);
-        const j = await r.json();
-        const hits = (j.query && j.query.search) || [];
-        const google = `<div class="link-row" style="margin:4px 4px 12px"><button id="gBtn">Googleで「${esc(q)}」を検索 ↗</button></div>`;
-        if (!hits.length) { body.innerHTML = google + '<p class="hint">Wikipediaに該当する記事が見つかりませんでした。</p>'; }
-        else body.innerHTML = google + hits.map((h) => `<div class="result" data-title="${esc(h.title)}"><h4>${esc(h.title)}</h4><p>${esc(h.snippet.replace(/<[^>]+>/g, ''))}…</p></div>`).join('');
-        $('gBtn').addEventListener('click', () => window.open('https://www.google.com/search?q=' + encodeURIComponent(q), 'noverun-search'));
-        body.querySelectorAll('.result').forEach((el) => el.addEventListener('click', () => showSummary(el.dataset.title, body.innerHTML)));
-      } catch { body.innerHTML = '<p class="hint">Wikipediaに接続できませんでした。通信状態を確認してください。</p>'; }
-    });
-    async function showSummary(title, backHtml) {
-      const body = $('searchBody');
-      body.innerHTML = '<p class="hint">読み込み中…</p>';
-      try {
-        const r = await fetch(`${WIKI}/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
-        const s = await r.json();
-        const url = (s.content_urls && s.content_urls.desktop && s.content_urls.desktop.page) || `${WIKI}/wiki/${encodeURIComponent(title)}`;
-        body.innerHTML = `<button class="back" id="backBtn">‹ 検索結果に戻る</button><div class="summary">${s.thumbnail ? `<img src="${esc(s.thumbnail.source)}" alt="">` : ''}<h3>${esc(s.title || title)}</h3>${s.description ? `<div class="desc">${esc(s.description)}</div>` : ''}<p>${esc(s.extract || '要約がありません。')}</p><div class="link-row"><a href="${esc(url)}" target="noverun-wiki" rel="noopener">Wikipediaで全文を読む ↗</a></div></div>`;
-      } catch { body.innerHTML = '<button class="back" id="backBtn">‹ 検索結果に戻る</button><p class="hint">要約を読み込めませんでした。</p>'; }
-      $('backBtn').addEventListener('click', () => {
-        body.innerHTML = backHtml;
-        body.querySelectorAll('.result').forEach((el) => el.addEventListener('click', () => showSummary(el.dataset.title, backHtml)));
-        const g = $('gBtn'); if (g) g.addEventListener('click', () => window.open('https://www.google.com/search?q=' + encodeURIComponent($('q').value.trim()), 'noverun-search'));
-      });
-    }
 
     render();
   })();
