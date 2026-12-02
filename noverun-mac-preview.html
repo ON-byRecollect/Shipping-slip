@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>のべるん Mac版プレビュー</title>
+  <link rel="icon" href="noverun-icon-v2.png">
+  <style>
+    :root {
+      --bg: #f2f2f7; --panel: #ffffff; --ink: #000; --muted: rgba(60,60,67,0.6); --muted2: rgba(60,60,67,0.3);
+      --line: rgba(60,60,67,0.18); --fill: rgba(118,118,128,0.12); --accent: #007aff; --danger: #ff3b30; --ok: #34c759;
+      --active: rgba(0,122,255,0.12); --bar: #f9f9f9; --side: #f2f2f7; --shadow: 0 10px 40px rgba(0,0,0,0.12);
+      --right-w: 400px; --fs: 17px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000; --panel: #1c1c1e; --ink: #fff; --muted: rgba(235,235,245,0.6); --muted2: rgba(235,235,245,0.3);
+        --line: rgba(84,84,88,0.65); --fill: rgba(118,118,128,0.24); --accent: #0a84ff; --danger: #ff453a; --ok: #30d158;
+        --active: rgba(10,132,255,0.22); --bar: #161618; --side: #000; --shadow: 0 10px 40px rgba(0,0,0,0.6);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; overflow: hidden; }
+    body { background: var(--panel); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", system-ui, sans-serif; font-size: 15px; -webkit-font-smoothing: antialiased; }
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    input, textarea, select { font-size: max(16px, 1em); }
+    button { cursor: pointer; background: none; border: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+    button:active { opacity: 0.55; }
+    [hidden] { display: none !important; }
+
+    .app { position: fixed; inset: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr) 6px var(--right-w); }
+    body.no-left .app { grid-template-columns: 0 minmax(0, 1fr) 6px var(--right-w); }
+    body.no-right .app { grid-template-columns: 280px minmax(0, 1fr) 0 0; }
+    body.no-left.no-right .app { grid-template-columns: 0 minmax(0, 1fr) 0 0; }
+    body.no-left .sidebar, body.no-right .right, body.no-right .splitter { visibility: hidden; overflow: hidden; }
+    /* 列の位置を固定（メニューや資料を重ねて表示するときも本文は2列目のまま） */
+    .sidebar { grid-column: 1; } .main { grid-column: 2; } .splitter { grid-column: 3; } .right { grid-column: 4; }
+    .app > * { grid-row: 1; }
+
+    /* 左：メニュー */
+    .sidebar { background: var(--side); border-right: 0.5px solid var(--line); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .side-head { padding: 14px 16px 4px 20px; display: flex; justify-content: flex-end; }
+    .add-btn { color: var(--accent); font-size: 16px; }
+    .side-tools { display: flex; justify-content: space-between; padding: 4px 16px 12px 20px; font-size: 13px; color: var(--muted); }
+    .side-tools button { color: var(--accent); font-size: 15px; }
+    .tree { flex: 1; overflow-y: auto; padding: 0 16px 20px; }
+    .work-card { background: var(--panel); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+    .work-row { display: flex; align-items: center; gap: 8px; padding: 11px 12px; font-weight: 600; font-size: 16px; cursor: pointer; }
+    .work-row .tw { color: var(--accent); font-size: 12px; width: 18px; }
+    .work-row .name { flex: 1; }
+    .mini { font-size: 12px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+    .mini.done { color: var(--ok); }
+    .ch-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 15px; cursor: pointer; border-top: 0.5px solid var(--line); margin-left: 40px; padding-left: 0; }
+    .ch-row.active { background: var(--accent); color: #fff; margin-left: 0; padding-left: 40px; border-top-color: transparent; }
+    .ch-row.active .mini { color: rgba(255,255,255,0.9); }
+    .ch-row .name { flex: 1; }
+    .check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: transparent; flex-shrink: 0; margin-left: -32px; }
+    .check.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .ch-row.active .check { border-color: rgba(255,255,255,0.8); }
+    .ch-row.active .check.on { background: #fff; color: var(--accent); }
+
+    /* 中央：本文 */
+    .main { display: flex; flex-direction: column; min-width: 0; background: var(--panel); }
+    .topbar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--bar); border-bottom: 0.5px solid var(--line); min-height: 52px; }
+    .icon-btn { color: var(--accent); width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; flex-shrink: 0; }
+    .icon-btn.on { background: var(--active); }
+    .icon-btn svg { width: 22px; height: 22px; }
+    .crumb { flex: 1; min-width: 0; display: flex; gap: 10px; font-size: 16px; white-space: nowrap; overflow: hidden; }
+    .crumb a { color: var(--accent); }
+    .crumb b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+    .counts { display: flex; flex-shrink: 0; }
+    .count { display: flex; flex-direction: column; align-items: flex-end; padding: 2px 12px; line-height: 1.2; }
+    .count + .count { border-left: 0.5px solid var(--line); }
+    .count small { font-size: 10px; color: var(--muted); font-weight: 600; }
+    .count span { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .count.done span { color: var(--ok); }
+    .preview-badge { font-size: 11px; color: #fff; background: #ff9500; border-radius: 99px; padding: 3px 9px; white-space: nowrap; flex-shrink: 0; }
+    .toolbar { display: flex; align-items: center; gap: 2px; padding: 4px 8px; background: var(--bar); border-bottom: 0.5px solid var(--line); overflow: hidden; }
+    .tool-scroll { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+    .tool { flex-shrink: 0; color: var(--accent); border-radius: 8px; padding: 7px 10px; font-size: 14px; white-space: nowrap; }
+    .tool.on { background: var(--active); font-weight: 600; }
+    .tool kbd { font-family: inherit; font-size: 10px; color: var(--muted); margin-left: 4px; }
+    .sep { width: 0.5px; height: 20px; background: var(--line); margin: 0 4px; flex-shrink: 0; }
+    .save-state { flex-shrink: 0; padding: 0 6px 0 8px; font-size: 12px; color: var(--muted); border-left: 0.5px solid var(--line); white-space: nowrap; }
+    .editor { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 24px 32px 0; }
+    .body-input { width: 100%; max-width: 760px; height: 100%; border: none; outline: none; resize: none; background: transparent; font-size: var(--fs); line-height: 1.95; letter-spacing: 0.03em; padding: 0 0 40vh; caret-color: var(--accent); }
+    html.apple .body-input { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; font-weight: 300; }
+    body.focus .sidebar, body.focus .topbar { display: none; }
+
+    /* 区切り（幅を変えられる） */
+    .splitter { cursor: col-resize; background: var(--bar); border-left: 0.5px solid var(--line); border-right: 0.5px solid var(--line); position: relative; }
+    .splitter::after { content: ''; position: absolute; top: 50%; left: 2px; width: 2px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--muted2); }
+
+    /* 右：設定資料・調べもの */
+    .right { display: flex; flex-direction: column; min-width: 0; background: var(--bg); overflow: hidden; }
+    .right-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bar); border-bottom: 0.5px solid var(--line); min-height: 52px; }
+    .seg { display: flex; background: var(--fill); border-radius: 9px; padding: 2px; flex: 1; min-width: 0; }
+    .seg button { flex: 1; padding: 6px 4px; font-size: 13px; border-radius: 7px; white-space: nowrap; }
+    .seg button.on { background: var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,0.12); font-weight: 600; }
+    .ext { display: flex; gap: 4px; flex-shrink: 0; }
+    .ext-btn { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-size: 13px; padding: 6px 9px; border-radius: 8px; background: var(--fill); white-space: nowrap; }
+    .ext-btn svg { width: 14px; height: 14px; }
+    .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+    .pdf-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 0.5px solid var(--line); background: var(--panel); font-size: 13px; }
+    .pdf-bar select { flex: 1; min-width: 0; font-size: 13px; padding: 5px 6px; border-radius: 7px; border: 0.5px solid var(--line); background: var(--bg); }
+    .pdf-bar .nav { color: var(--accent); font-size: 18px; padding: 0 6px; }
+    .pdf-bar .pg { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 52px; text-align: center; }
+    .pdf-pages { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .pdf-pages canvas { background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.15); border-radius: 2px; max-width: none; }
+    .pdf-msg { color: var(--muted); font-size: 13px; padding: 30px 10px; text-align: center; }
+
+    .search-bar { display: flex; gap: 6px; padding: 10px; border-bottom: 0.5px solid var(--line); background: var(--panel); }
+    .search-bar input { flex: 1; min-width: 0; border: none; border-radius: 9px; background: var(--fill); padding: 8px 12px; font-size: 16px; outline: none; }
+    .btn-primary { background: var(--accent); color: #fff; border-radius: 9px; padding: 8px 14px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+    .search-body { flex: 1; overflow: auto; padding: 10px; }
+    .hint { color: var(--muted); font-size: 13px; line-height: 1.7; padding: 6px 4px; }
+    .result { background: var(--panel); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+    .result h4 { margin: 0 0 4px; font-size: 15px; color: var(--accent); }
+    .result p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .summary { background: var(--panel); border-radius: 12px; padding: 14px; }
+    .summary img { float: right; max-width: 110px; max-height: 140px; border-radius: 8px; margin: 0 0 8px 10px; }
+    .summary h3 { margin: 0 0 2px; font-size: 18px; }
+    .summary .desc { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+    .summary p { font-size: 14px; line-height: 1.8; margin: 0 0 12px; }
+    .link-row { display: flex; gap: 12px; flex-wrap: wrap; clear: both; }
+    .link-row a, .link-row button { color: var(--accent); font-size: 13px; text-decoration: none; }
+    .back { color: var(--accent); font-size: 14px; margin-bottom: 8px; display: inline-block; }
+
+    /* iPhone・iPad：閲覧向け（編集ツールは隠し、資料はシートで重ねて表示） */
+    body.viewer .toolbar .edit-only { display: none; }
+    body.viewer .body-input { pointer-events: auto; }
+    @media (max-width: 1100px), (pointer: coarse) {
+      .app { grid-template-columns: 280px minmax(0, 1fr) 0 0 !important; }
+      body.no-left .app { grid-template-columns: 0 minmax(0, 1fr) 0 0 !important; }
+      .splitter { display: none; }
+      .right { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 92vw); z-index: 30; box-shadow: var(--shadow); transform: translateX(100%); transition: transform 0.25s; visibility: visible !important; }
+      body.sheet .right { transform: translateX(0); }
+      body.sheet .scrim { display: block; }
+    }
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 0 minmax(0, 1fr) 0 0 !important; }
+      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); z-index: 30; box-shadow: var(--shadow); transform: translateX(-100%); transition: transform 0.25s; visibility: visible !important; }
+      body.drawer .sidebar { transform: translateX(0); }
+      body.drawer .scrim { display: block; }
+      .counts .count small { display: none; }
+      .editor { padding: 18px 16px 0; }
+      .preview-badge { display: none; }
+    }
+    .scrim { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.25); z-index: 20; }
+    .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: var(--bar); box-shadow: 0 6px 24px rgba(0,0,0,0.15); padding: 10px 18px; border-radius: 99px; font-size: 14px; opacity: 0; transition: 0.25s; pointer-events: none; z-index: 50; white-space: nowrap; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 左：メニュー -->
+    <aside class="sidebar">
+      <div class="side-head"><button class="add-btn" data-demo="新規作品">＋ 新規作品</button></div>
+      <div class="side-tools"><span>最終編集順</span><button data-demo="編集">編集</button></div>
+      <div class="tree" id="tree"></div>
+    </aside>
+
+    <!-- 中央：本文 -->
+    <main class="main">
+      <div class="topbar">
+        <button class="icon-btn" id="leftBtn" title="メニューの表示切替"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+        <div class="crumb" id="crumb"></div>
+        <span class="preview-badge">プレビュー（保存されません）</span>
+        <div class="counts" id="counts"></div>
+        <button class="icon-btn on" id="rightBtn" title="設定資料・調べものの表示切替"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
+      </div>
+      <div class="toolbar">
+        <div class="tool-scroll">
+          <button class="tool edit-only" data-demo="縦書き">縦書き</button>
+          <button class="tool" id="viewerBtn" title="iPhone/iPad の閲覧表示を試す">閲覧表示</button>
+          <button class="tool edit-only" id="focusBtn">集中<kbd>⌘.</kbd></button>
+          <span class="sep edit-only"></span>
+          <button class="tool edit-only" data-demo="ルビ">ルビ</button>
+          <button class="tool edit-only" data-demo="マーカー">マーカー</button>
+          <button class="tool edit-only ins" data-ins="……">……</button>
+          <button class="tool edit-only ins" data-ins="――">――</button>
+          <span class="sep edit-only"></span>
+          <button class="tool" id="fontDown">A−</button>
+          <button class="tool" id="fontUp">A＋</button>
+        </div>
+        <span class="save-state">☁ 同期済み</span>
+      </div>
+      <div class="editor"><textarea class="body-input" id="body" spellcheck="false"></textarea></div>
+    </main>
+
+    <div class="splitter" id="splitter" title="ドラッグで幅を変更"></div>
+
+    <!-- 右：設定資料・調べもの -->
+    <aside class="right">
+      <div class="right-head">
+        <div class="seg" id="seg">
+          <button data-tab="pdf" class="on">設定資料</button>
+          <button data-tab="search">調べもの</button>
+        </div>
+        <div class="ext">
+          <button class="ext-btn" id="kindleBtn" title="Kindle を新しいウィンドウで開く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/></svg>Kindle</button>
+          <button class="ext-btn" id="aiBtn" title="AIアプリを新しいウィンドウで開く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.7 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>AI</button>
+        </div>
+      </div>
+
+      <section class="pane" id="pane-pdf">
+        <div class="pdf-bar">
+          <select id="pdfSelect">
+            <option value="sample">サンプル設定資料.pdf</option>
+            <option value="local">この端末のPDFを開く…</option>
+          </select>
+          <button class="nav" id="prevPg" title="前のページ">‹</button>
+          <span class="pg" id="pgInfo">– / –</span>
+          <button class="nav" id="nextPg" title="次のページ">›</button>
+          <button class="nav" id="zoomOut" title="縮小">−</button>
+          <button class="nav" id="zoomIn" title="拡大">＋</button>
+        </div>
+        <input type="file" id="pdfFile" accept="application/pdf" hidden>
+        <div class="pdf-pages" id="pdfPages"><div class="pdf-msg">読み込み中…</div></div>
+      </section>
+
+      <section class="pane" id="pane-search" hidden>
+        <form class="search-bar" id="searchForm">
+          <input id="q" type="search" placeholder="Wikipediaで調べる（例：中世の城）" autocomplete="off">
+          <button class="btn-primary" type="submit">検索</button>
+        </form>
+        <div class="search-body" id="searchBody">
+          <p class="hint">調べたい言葉を入れると、Wikipedia（日本語版）の記事を探して要約を表示します。<br>一般のWeb検索は「Googleで検索」から Safari の別ウィンドウで開きます。</p>
+        </div>
+      </section>
+    </aside>
+    <!-- 重ねて表示するメニュー・資料の背面を暗くする（同じ重なりの中に置く） -->
+    <div class="scrim" id="scrim"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script src="vendor/pdfjs-3.11.174/pdf.min.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    // 外部アプリのURL（本番では設定で変更できるようにする想定）
+    const KINDLE_URL = 'https://read.amazon.co.jp/kindle-library';
+    const AI_URL = 'https://claude.ai/new';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) document.documentElement.classList.add('apple');
+    let toastT;
+    const toast = (m) => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); };
+    const ls = { get(k, f) { try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch { return f; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+    // ===== サンプルデータ =====
+    const work = { title: '兵士と悪魔（サンプル）', chapters: [
+      { title: '序幕', goal: 500, done: true, body: '　兵士たちにはひとつの戒めがあった。\n「死にたくなければ、生きることを諦めろ」\n　武器を捨て、背を向けた者から死んでいく。\n　戦場において、臆病な兵士を鼓舞する強心薬として使われていた言葉は、曲解されて伝播した。\n　元から仕える常備兵、農民を寄せ集めた徴集兵に区別はなく、掘っ建て小屋同然の兵舎に押し込まれ、カビの生えたパンと味のしないスープで夜風と飢えを凌ぐ日々。' },
+      { title: '脱走', goal: 900, done: false, body: '　灰の砦の朝は、いつも霧から始まる。\n　アルトは見張り台の上で、左手を握りしめた。' },
+      { title: '村での暮らし', goal: 22000, done: false, body: '' }
+    ]};
+    let cur = 0;
+    const count = (s) => [...s.replace(/\s/g, '')].length;
+    function renderTree() {
+      const ch = work.chapters;
+      const total = ch.reduce((a, c) => a + count(c.body), 0), goal = ch.reduce((a, c) => a + c.goal, 0);
+      $('tree').innerHTML = `<div class="work-card"><div class="work-row"><span class="tw">▼</span><span class="name">${esc(work.title)}</span><span class="mini">${total.toLocaleString()}/${goal.toLocaleString()}</span></div>` +
+        ch.map((c, i) => `<div class="ch-row${i === cur ? ' active' : ''}" data-i="${i}"><span class="check${c.done ? ' on' : ''}" data-check="${i}">✓</span><span class="name">${esc(c.title)}</span><span class="mini${c.goal && count(c.body) >= c.goal ? ' done' : ''}">${count(c.body).toLocaleString()}/${c.goal.toLocaleString()}</span></div>`).join('') + '</div>';
+      $('tree').querySelectorAll('.ch-row').forEach((r) => r.addEventListener('click', (e) => {
+        const ci = e.target.closest('[data-check]');
+        if (ci) { const c = work.chapters[+ci.dataset.check]; c.done = !c.done; renderTree(); return; }
+        cur = +r.dataset.i; render(); document.body.classList.remove('drawer');
+      }));
+    }
+    function renderCounts() {
+      const c = work.chapters[cur];
+      const total = work.chapters.reduce((a, x) => a + count(x.body), 0), goal = work.chapters.reduce((a, x) => a + x.goal, 0);
+      $('counts').innerHTML = `<div class="count${count(c.body) >= c.goal ? ' done' : ''}"><small>この話</small><span>${count(c.body).toLocaleString()}/${c.goal.toLocaleString()}</span></div><div class="count"><small>作品</small><span>${total.toLocaleString()}/${goal.toLocaleString()}</span></div>`;
+    }
+    function render() {
+      const c = work.chapters[cur];
+      $('crumb').innerHTML = `<a>‹ ${esc(work.title)}</a><b>${esc(c.title)}</b>`;
+      $('body').value = c.body;
+      $('body').placeholder = '本文を書きましょう…';
+      renderTree(); renderCounts();
+    }
+    $('body').addEventListener('input', () => { work.chapters[cur].body = $('body').value; renderCounts(); renderTree(); });
+    document.querySelectorAll('[data-ins]').forEach((b) => { b.addEventListener('pointerdown', (e) => e.preventDefault()); b.addEventListener('click', () => { $('body').focus(); document.execCommand('insertText', false, b.dataset.ins); }); });
+    document.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => toast(`「${b.dataset.demo}」は本番のアプリと同じ動きになります`)));
+    let fs = 17;
+    const setFs = (d) => { fs = Math.min(30, Math.max(12, fs + d)); document.documentElement.style.setProperty('--fs', fs + 'px'); };
+    $('fontUp').addEventListener('click', () => setFs(1)); $('fontDown').addEventListener('click', () => setFs(-1));
+
+    // ===== レイアウト：左右の表示切替・幅変更・閲覧表示 =====
+    const compact = () => matchMedia('(max-width: 1100px), (pointer: coarse)').matches;
+    $('leftBtn').addEventListener('click', () => {
+      if (matchMedia('(max-width: 760px)').matches) document.body.classList.add('drawer');
+      else document.body.classList.toggle('no-left');
+    });
+    $('rightBtn').addEventListener('click', () => {
+      if (compact()) document.body.classList.toggle('sheet');
+      else { document.body.classList.toggle('no-right'); $('rightBtn').classList.toggle('on', !document.body.classList.contains('no-right')); }
+    });
+    $('scrim').addEventListener('click', () => document.body.classList.remove('drawer', 'sheet'));
+    $('focusBtn').addEventListener('click', () => { document.body.classList.toggle('focus'); $('focusBtn').classList.toggle('on'); });
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '.') { e.preventDefault(); $('focusBtn').click(); }
+      if (e.key === 'Escape') { document.body.classList.remove('focus', 'drawer', 'sheet'); $('focusBtn').classList.remove('on'); }
+    });
+    function setViewer(on) {
+      document.body.classList.toggle('viewer', on);
+      $('body').readOnly = on;
+      $('viewerBtn').classList.toggle('on', on);
+    }
+    $('viewerBtn').addEventListener('click', () => { setViewer(!document.body.classList.contains('viewer')); toast(document.body.classList.contains('viewer') ? 'iPhone・iPad向けの閲覧表示です' : 'Mac向けの編集表示に戻しました'); });
+    if (compact()) setViewer(true);
+    // 右の列の幅をドラッグで変更（端末に記憶）
+    const savedW = ls.get('noverun-preview:right-w', 400);
+    document.documentElement.style.setProperty('--right-w', savedW + 'px');
+    $('splitter').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const move = (ev) => { const w = Math.min(Math.max(window.innerWidth - ev.clientX, 280), window.innerWidth * 0.6); document.documentElement.style.setProperty('--right-w', Math.round(w) + 'px'); };
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); ls.set('noverun-preview:right-w', parseInt(getComputedStyle(document.documentElement).getPropertyValue('--right-w'), 10)); renderPdf(); };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    });
+
+    // ===== 外部アプリを開く =====
+    $('kindleBtn').addEventListener('click', () => window.open(KINDLE_URL, 'noverun-kindle'));
+    $('aiBtn').addEventListener('click', () => window.open(AI_URL, 'noverun-ai'));
+
+    // ===== タブ =====
+    $('seg').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      $('seg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      $('pane-pdf').hidden = b.dataset.tab !== 'pdf';
+      $('pane-search').hidden = b.dataset.tab !== 'search';
+      if (b.dataset.tab === 'search') setTimeout(() => $('q').focus(), 0);
+    });
+
+    // ===== 設定資料（PDF.js で表示） =====
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-3.11.174/pdf.worker.min.js';
+    let pdf = null, zoom = 1, renderToken = 0;
+    async function openPdf(src) {
+      $('pdfPages').innerHTML = '<div class="pdf-msg">読み込み中…</div>';
+      try {
+        pdf = await pdfjsLib.getDocument({ ...src, cMapUrl: 'vendor/pdfjs-3.11.174/cmaps/', cMapPacked: true }).promise;
+        await renderPdf();
+      } catch (e) { $('pdfPages').innerHTML = '<div class="pdf-msg">PDFを開けませんでした</div>'; }
+    }
+    async function renderPdf() {
+      if (!pdf) return;
+      const token = ++renderToken;
+      const box = $('pdfPages');
+      const keepRatio = box.scrollHeight ? box.scrollTop / box.scrollHeight : 0;
+      const width = Math.max(200, box.clientWidth - 24);
+      const dpr = window.devicePixelRatio || 1;
+      const frag = document.createDocumentFragment();
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        if (token !== renderToken) return;
+        const base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (width / base.width) * zoom });
+        const c = document.createElement('canvas');
+        c.width = Math.floor(vp.width * dpr); c.height = Math.floor(vp.height * dpr);
+        c.style.width = Math.floor(vp.width) + 'px'; c.style.height = Math.floor(vp.height) + 'px';
+        c.dataset.page = i;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+        if (token !== renderToken) return;
+        frag.append(c);
+      }
+      box.innerHTML = ''; box.append(frag);
+      box.scrollTop = keepRatio * box.scrollHeight;
+      updatePg();
+    }
+    function updatePg() {
+      if (!pdf) return;
+      const box = $('pdfPages');
+      const mid = box.scrollTop + box.clientHeight / 3;
+      let p = 1;
+      box.querySelectorAll('canvas').forEach((c) => { if (c.offsetTop <= mid) p = +c.dataset.page; });
+      $('pgInfo').textContent = `${p} / ${pdf.numPages}`;
+      return p;
+    }
+    $('pdfPages').addEventListener('scroll', updatePg, { passive: true });
+    const goPage = (d) => { const p = Math.min(Math.max((updatePg() || 1) + d, 1), pdf ? pdf.numPages : 1); const c = $('pdfPages').querySelector(`canvas[data-page="${p}"]`); if (c) $('pdfPages').scrollTo({ top: c.offsetTop - 12, behavior: 'smooth' }); };
+    $('prevPg').addEventListener('click', () => goPage(-1)); $('nextPg').addEventListener('click', () => goPage(1));
+    $('zoomIn').addEventListener('click', () => { zoom = Math.min(zoom + 0.25, 3); renderPdf(); });
+    $('zoomOut').addEventListener('click', () => { zoom = Math.max(zoom - 0.25, 0.5); renderPdf(); });
+    $('pdfSelect').addEventListener('change', () => {
+      if ($('pdfSelect').value === 'local') { $('pdfFile').click(); $('pdfSelect').value = 'sample'; }
+      else openPdf({ url: 'preview/sample-settei.pdf' });
+    });
+    $('pdfFile').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      const opt = document.createElement('option'); opt.value = 'file'; opt.textContent = f.name;
+      $('pdfSelect').insertBefore(opt, $('pdfSelect').lastElementChild); $('pdfSelect').value = 'file';
+      openPdf({ data: new Uint8Array(await f.arrayBuffer()) });
+      toast('この端末のPDFを表示しています（プレビューでは保存しません）');
+    });
+    let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderPdf, 200); });
+    openPdf({ url: 'preview/sample-settei.pdf' });
+
+    // ===== 調べもの（Wikipedia 日本語版） =====
+    const WIKI = 'https://ja.wikipedia.org';
+    $('searchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = $('q').value.trim(); if (!q) return;
+      const body = $('searchBody');
+      body.innerHTML = '<p class="hint">検索中…</p>';
+      try {
+        const r = await fetch(`${WIKI}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=8&format=json&origin=*`);
+        const j = await r.json();
+        const hits = (j.query && j.query.search) || [];
+        const google = `<div class="link-row" style="margin:4px 4px 12px"><button id="gBtn">Googleで「${esc(q)}」を検索 ↗</button></div>`;
+        if (!hits.length) { body.innerHTML = google + '<p class="hint">Wikipediaに該当する記事が見つかりませんでした。</p>'; }
+        else body.innerHTML = google + hits.map((h) => `<div class="result" data-title="${esc(h.title)}"><h4>${esc(h.title)}</h4><p>${esc(h.snippet.replace(/<[^>]+>/g, ''))}…</p></div>`).join('');
+        $('gBtn').addEventListener('click', () => window.open('https://www.google.com/search?q=' + encodeURIComponent(q), 'noverun-search'));
+        body.querySelectorAll('.result').forEach((el) => el.addEventListener('click', () => showSummary(el.dataset.title, body.innerHTML)));
+      } catch { body.innerHTML = '<p class="hint">Wikipediaに接続できませんでした。通信状態を確認してください。</p>'; }
+    });
+    async function showSummary(title, backHtml) {
+      const body = $('searchBody');
+      body.innerHTML = '<p class="hint">読み込み中…</p>';
+      try {
+        const r = await fetch(`${WIKI}/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+        const s = await r.json();
+        const url = (s.content_urls && s.content_urls.desktop && s.content_urls.desktop.page) || `${WIKI}/wiki/${encodeURIComponent(title)}`;
+        body.innerHTML = `<button class="back" id="backBtn">‹ 検索結果に戻る</button><div class="summary">${s.thumbnail ? `<img src="${esc(s.thumbnail.source)}" alt="">` : ''}<h3>${esc(s.title || title)}</h3>${s.description ? `<div class="desc">${esc(s.description)}</div>` : ''}<p>${esc(s.extract || '要約がありません。')}</p><div class="link-row"><a href="${esc(url)}" target="noverun-wiki" rel="noopener">Wikipediaで全文を読む ↗</a></div></div>`;
+      } catch { body.innerHTML = '<button class="back" id="backBtn">‹ 検索結果に戻る</button><p class="hint">要約を読み込めませんでした。</p>'; }
+      $('backBtn').addEventListener('click', () => {
+        body.innerHTML = backHtml;
+        body.querySelectorAll('.result').forEach((el) => el.addEventListener('click', () => showSummary(el.dataset.title, backHtml)));
+        const g = $('gBtn'); if (g) g.addEventListener('click', () => window.open('https://www.google.com/search?q=' + encodeURIComponent($('q').value.trim()), 'noverun-search'));
+      });
+    }
+
+    render();
+  })();
+  </script>
+</body>
+</html>
