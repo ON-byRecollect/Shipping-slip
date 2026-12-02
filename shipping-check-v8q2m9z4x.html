@@ -299,7 +299,8 @@
       .crumb { grid-column: 2; grid-row: 1; }
       .counts { grid-column: 2; grid-row: 2; width: auto; min-width: 0; padding-bottom: 2px; }
       /* 作品詳細・本文：カウントを右端に置き、横幅を詰めて2段分の高さにする */
-      body.has-counts .topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+      body.has-counts .topbar { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+      .right-btn { grid-column: 4; grid-row: 1 / span 2; align-self: stretch; height: auto; min-width: 40px; }
       body.has-counts .crumb { grid-row: 1 / span 2; }
       body.has-counts .counts { grid-column: 3; grid-row: 1 / span 2; align-self: stretch; padding-bottom: 0; width: auto; }
       body.has-counts .count { flex: none; width: auto; min-width: 92px; max-width: 34vw; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 6px 10px; border-radius: 0; }
@@ -350,6 +351,48 @@
     .mark-swatch { background: linear-gradient(transparent 55%, rgba(255, 214, 0, 0.6) 55%); padding: 0 2px; }
     body.vertical .body-wrap { height: 100%; }
     body.vertical .body-mirror { writing-mode: vertical-rl; text-orientation: mixed; }
+    /* ---------- 設定資料（右の列。縦長の画面では下の段） ---------- */
+    .work-area { flex: 1; min-width: 0; display: flex; }
+    .splitter { flex-shrink: 0; width: 7px; cursor: col-resize; background: var(--bar); border-left: 0.5px solid var(--line); border-right: 0.5px solid var(--line); position: relative; touch-action: none; }
+    .splitter::after { content: ''; position: absolute; top: 50%; left: 2px; width: 2px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--muted2); }
+    .right { flex-shrink: 0; width: var(--right-w, 400px); max-width: 55%; min-width: 0; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
+    .right-head { display: flex; align-items: center; gap: 4px; padding: 6px 8px; padding-top: calc(6px + env(safe-area-inset-top)); padding-right: calc(8px + env(safe-area-inset-right)); min-height: calc(50px + env(safe-area-inset-top)); background: var(--bar); border-bottom: 0.5px solid var(--line); font-size: 13px; }
+    .right-head select { flex: 1; min-width: 0; font-size: 16px; padding: 5px 6px; border-radius: 8px; border: 0.5px solid var(--line); background: var(--panel); color: var(--ink); }
+    .right-head .nav { color: var(--accent); font-size: 20px; min-width: 30px; height: 36px; flex-shrink: 0; }
+    .right-head .nav:disabled { color: var(--muted2); }
+    .right-head .pg { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 46px; text-align: center; white-space: nowrap; flex-shrink: 0; }
+    .right-head .text-btn { flex-shrink: 0; padding: 4px 6px; }
+    .pdf-pages { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); padding-right: calc(12px + env(safe-area-inset-right)); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .pdf-page { flex-shrink: 0; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.15); border-radius: 2px; }
+    .pdf-page canvas { display: block; width: 100%; height: 100%; }
+    .pdf-msg { margin: auto 0; color: var(--muted); font-size: 14px; padding: 24px 12px; text-align: center; line-height: 1.7; }
+    .pdf-msg .btn-primary { margin-top: 14px; font-size: 15px; padding: 9px 16px; border-radius: 10px; }
+    .right-btn .hz { display: none; }
+    .icon-btn.on { background: var(--active); }
+    body.no-right .right, body.no-right .splitter, body.no-work .right, body.no-work .splitter, body.no-work .right-btn,
+    body.focus .right, body.focus .splitter { display: none !important; }
+    /* 右に資料があるときは、本文側の右余白（ノッチ等）は資料側で取る */
+    body:not(.no-right):not(.no-work):not(.focus) .main { --pr: 0px; }
+    /* 縦長の画面（iPhone・iPad縦向き）：上に本文、下に資料 */
+    @media (max-width: 1099px) and (orientation: portrait) {
+      .work-area { flex-direction: column; min-height: 0; }
+      .work-area > .main { min-height: 0; flex: 1 1 0; }
+      .right { width: auto; max-width: none; height: var(--bottom-h, 45%); max-height: 75%; }
+      .splitter { width: auto; height: 9px; cursor: row-resize; border: none; border-top: 0.5px solid var(--line); border-bottom: 0.5px solid var(--line); }
+      .splitter::after { top: 3px; left: 50%; width: 36px; height: 2px; margin: 0 0 0 -18px; }
+      .right-head { padding-top: 6px; min-height: 46px; padding-left: calc(8px + env(safe-area-inset-left)); }
+      .pdf-pages { padding-left: calc(12px + env(safe-area-inset-left)); }
+      body:not(.no-right):not(.no-work):not(.focus) .main { --pr: env(safe-area-inset-right); }
+      .right-btn .v { display: none; } .right-btn .hz { display: inline; }
+    }
+    /* 作品詳細の設定資料一覧 */
+    .mat-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; }
+    .mat-row + .mat-row { border-top: 0.5px solid var(--line); }
+    .mat-icon { width: 30px; height: 38px; border-radius: 4px; background: #e5484d; color: #fff; font-size: 10px; font-weight: 700; display: inline-flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; flex-shrink: 0; }
+    .mat-name { flex: 1; min-width: 0; }
+    .mat-name b { display: block; font-weight: 500; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-strong); }
+    .mat-name small { color: var(--muted); font-size: 12px; }
+    .mat-row .text-btn { white-space: nowrap; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -387,6 +430,7 @@
     </aside>
     <div class="scrim" id="scrim"></div>
 
+    <div class="work-area" id="workArea">
     <main class="main">
       <div class="topbar">
         <button class="icon-btn menu-btn" id="menuBtn" aria-label="メニュー"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
@@ -396,6 +440,7 @@
           <div class="count" id="chCount"><small>この話</small><span>0/0</span><div class="bar"><i></i></div></div>
           <div class="count" id="wkCount"><small>作品</small><span>0/0</span><div class="bar"><i></i></div></div>
         </div>
+        <button class="icon-btn right-btn" id="rightBtn" title="設定資料の表示／非表示" aria-label="設定資料の表示／非表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path class="v" d="M15 4v16"/><path class="hz" d="M3 14h18"/></svg></button>
       </div>
 
       <div class="toolbar" id="toolbar">
@@ -417,17 +462,33 @@
 
       <div class="view" id="view"></div>
     </main>
+    <div class="splitter" id="splitter" title="ドラッグで大きさを変更"></div>
+    <!-- 設定資料（作品詳細に保存したPDF） -->
+    <aside class="right" id="right">
+      <div class="right-head">
+        <select id="pdfSelect" aria-label="表示する設定資料"></select>
+        <button class="nav" id="prevPg" title="前のページ">‹</button>
+        <span class="pg" id="pgInfo">– / –</span>
+        <button class="nav" id="nextPg" title="次のページ">›</button>
+        <button class="nav" id="zoomOut" title="縮小">−</button>
+        <button class="nav" id="zoomIn" title="拡大">＋</button>
+        <button class="text-btn" id="manageBtn" title="作品詳細で設定資料を追加・削除">管理</button>
+      </div>
+      <div class="pdf-pages" id="pdfPages"></div>
+    </aside>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
   <div id="safeProbe"></div>
   <input type="file" id="coverFile" accept="image/*" hidden>
+  <input type="file" id="matFile" accept="application/pdf,.pdf" multiple hidden>
 
   <script>
   (() => {
     'use strict';
     // ===== 設定 =====
-    const APP_VERSION = '2026.11.25-12';
+    const APP_VERSION = '2026.12.02-1';
     if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) document.documentElement.classList.add('apple'); // 公開のたびに更新する（新しい版の自動切り替えに使う）
     const SUPABASE_URL = 'https://olnbxdfqzjjnigjlsazj.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9sbmJ4ZGZxempqbmlnamxzYXpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxODIzMTIsImV4cCI6MjA4ODc1ODMxMn0.-jHkjLFBsdyWMzp7qm2DbzbacNasCh3z3On1OfDlPjo'; // 公開用 anon キー（データは RLS で本人のみに制限）
@@ -437,6 +498,10 @@
     const PENDING_KEY = 'noverun:pending';
     const TOMBS_KEY = 'noverun:tombs';
     const PREF_KEY = 'novel:prefs';
+    const BUCKET = 'novel-materials';      // 設定資料（PDF）の保存先（Supabase Storage）
+    const UPLOADS_KEY = 'noverun:uploads'; // まだクラウドに送っていない資料 { id: path }
+    const FDEL_KEY = 'noverun:fileDels';   // クラウドから消す資料 [path]
+    const MAX_PDF = 50 * 1024 * 1024;
     const SAVE_DELAY = 1500;   // 入力が止まってから保存するまで（ミリ秒）
     const SYNC_INTERVAL = 45000; // 他の端末の変更を取りにいく間隔（ミリ秒）
 
@@ -526,6 +591,20 @@
         const text = await r.text();
         return text ? JSON.parse(text) : null;
       },
+      // Storage（ファイル）。path は「バケット/ファイル」
+      async storage(method, path, body, type, retry = true) {
+        const t = await this.token();
+        const r = await fetch(`${SUPABASE_URL}/storage/v1/object/${path}`, {
+          method, body, headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + t, ...(type ? { 'Content-Type': type, 'x-upsert': 'true' } : {}) }
+        });
+        if (r.status === 401 && retry) { await this.refresh(); return this.storage(method, path, body, type, false); }
+        if (!r.ok) {
+          const j = await r.json().catch(() => ({}));
+          const msg = String(j.message || j.error || 'HTTP ' + r.status);
+          throw Object.assign(new Error(msg), { status: r.status, storage: true, setup: /bucket not found|row-level security|unauthorized/i.test(msg), notFound: /not.?found/i.test(msg) && !/bucket/i.test(msg) });
+        }
+        return r;
+      },
       signOut() {
         const s = this.session;
         this.session = null;
@@ -600,7 +679,10 @@
       prefs: Object.assign({
         view: null,            // { type: 'chapter'|'detail', workId, chapterId }
         open: {},              // 展開中の作品
-        fontSize: 17, vertical: false, serif: false, theme: null, sidebar: true, preview: false
+        fontSize: 17, vertical: false, serif: false, theme: null, sidebar: true, preview: false,
+        right: true,           // 設定資料の表示（手動で非表示にできる）
+        mat: {},               // 作品ごとに最後に見た資料
+        rightW: 400, bottomH: 45
       }, ls.get(PREF_KEY, {})),
       editing: false           // メニューの編集（並び替え）モード
     };
@@ -727,6 +809,7 @@
           delete tombs[id]; saveTombs();
           pending.delete(id); savePending();
         }
+        await syncFiles();
         for (const id of [...pending]) {
           if (dirty.has(id)) continue;
           const w = getWork(id);
@@ -1099,6 +1182,8 @@
       document.body.classList.toggle('view-detail', !!cur.work && cur.type !== 'chapter');
       document.body.classList.toggle('view-chapter', !!cur.work && cur.type === 'chapter' && !!cur.chapter);
       document.body.classList.toggle('has-counts', !!cur.work);
+      document.body.classList.toggle('no-work', !cur.work);
+      renderPanel();
       if (!cur.work) {
         view.append(h('div', { class: 'empty-view' },
           h('div', {}, state.works.length ? 'メニューから作品かサブタイトルを選んでください' : 'まずは作品を作りましょう'),
@@ -1412,6 +1497,11 @@
         note,
         h('div', { class: 'section-label' }, 'あらすじ'),
         h('div', { class: 'group' }, syn),
+        h('div', { class: 'section-label', id: 'matSection' }, '設定資料'),
+        matGroup(work),
+        h('div', { class: 'section-note' + (storageState === 'setup' ? ' warn' : '') }, storageState === 'setup'
+          ? 'クラウドの保存先（ファイル）がまだ準備されていないため、資料はこの端末だけに保存されています。準備ができると自動で送ります。'
+          : '追加したPDFは本文画面の右側（縦長の画面では下側）に表示されます。クラウドに保存され、他の端末でも開けます。'),
         h('div', { class: 'section-label with-btn' }, h('span', {}, 'サブタイトルと目標文字数'),
           work.chapters.length ? h('button', { class: 'text-btn', onclick: () => { detailEditing = !detailEditing; renderView(true); } }, detailEditing ? '完了' : '編集') : null),
         h('div', { class: 'group' },
@@ -1431,6 +1521,7 @@
       if (!confirm(`作品「${work.title || '無題'}」を削除しますか？\nすべてのサブタイトルと本文が削除され、元に戻せません。`)) return;
       if (prompt('確認のため「削除」と入力してください') !== '削除') return;
       state.works = state.works.filter((w) => w !== work);
+      (work.materials || []).forEach(forgetFile);
       dirty.delete(work.id);
       tombs[work.id] = work._remoteVer == null ? null : work._remoteVer; saveTombs();
       pending.delete(work.id); savePending();
@@ -1439,6 +1530,287 @@
       navigate(null);
       toast('作品を削除しました');
     }
+
+    // ===== 設定資料（PDF）：作品詳細に保存し、右の列でプレビュー =====
+    // 一覧は作品データ（work.materials）に入れて同期。PDF本体は Supabase Storage と端末の IndexedDB に保存
+    const Files = {
+      dbp: null,
+      open() {
+        return this.dbp || (this.dbp = new Promise((res, rej) => {
+          const r = indexedDB.open('noverun-files', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('files');
+          r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+        }));
+      },
+      async tx(mode, fn) {
+        const db = await this.open();
+        return new Promise((res, rej) => { const t = db.transaction('files', mode); const q = fn(t.objectStore('files')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+      },
+      get(k) { return this.tx('readonly', (s) => s.get(k)); },
+      put(k, v) { return this.tx('readwrite', (s) => s.put(v, k)); },
+      del(k) { return this.tx('readwrite', (s) => s.delete(k)); },
+      keys() { return this.tx('readonly', (s) => s.getAllKeys()); },
+      clear() { return this.tx('readwrite', (s) => s.clear()); }
+    };
+    const uploads = ls.get(UPLOADS_KEY, {});
+    const fileDels = ls.get(FDEL_KEY, []);
+    const saveUploads = () => ls.set(UPLOADS_KEY, uploads);
+    const saveFileDels = () => ls.set(FDEL_KEY, fileDels);
+    let storageState = 'ok'; // 'setup' = クラウドの保存先が未作成
+    const fmtSize = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+
+    // 未送信の資料をクラウドへ送り、削除した資料をクラウドから消す（失敗しても作品の同期は続ける）
+    async function syncFiles() {
+      if (!fileDels.length && !Object.keys(uploads).length) return;
+      const before = storageState + Object.keys(uploads).length;
+      try {
+        for (const path of [...fileDels]) {
+          try { await Cloud.storage('DELETE', `${BUCKET}/${path}`); }
+          catch (e) { if (!e.notFound) throw e; }
+          fileDels.splice(fileDels.indexOf(path), 1); saveFileDels();
+        }
+        for (const [id, path] of Object.entries(uploads)) {
+          const buf = await Files.get(id).catch(() => null);
+          if (buf) await Cloud.storage('POST', `${BUCKET}/${path}`, buf, 'application/pdf');
+          delete uploads[id]; saveUploads();
+        }
+        storageState = 'ok';
+      } catch (e) {
+        if (e.auth) throw e;
+        if (e.storage && e.setup) storageState = 'setup';
+        else console.warn('file sync failed', e);
+      }
+      if (before !== storageState + Object.keys(uploads).length && current().type === 'detail' && !isTyping()) renderView(true); // 「未送信」表示を更新
+    }
+    // 資料の本体を取り出す（端末になければクラウドから取ってきて端末に残す）
+    async function loadMaterial(m) {
+      let buf = await Files.get(m.id).catch(() => null);
+      if (!buf) {
+        const r = await Cloud.storage('GET', `authenticated/${BUCKET}/${m.path}`);
+        buf = await r.arrayBuffer();
+        Files.put(m.id, buf).catch(() => {});
+      }
+      return buf;
+    }
+    function forgetFile(m) {
+      Files.del(m.id).catch(() => {});
+      if (uploads[m.id]) { delete uploads[m.id]; saveUploads(); }
+      else if (m.path && !fileDels.includes(m.path)) { fileDels.push(m.path); saveFileDels(); }
+    }
+    let matTarget = null;
+    function matGroup(work) {
+      const mats = work.materials || [];
+      const g = h('div', { class: 'group' });
+      mats.forEach((m) => g.append(h('div', { class: 'mat-row' },
+        h('span', { class: 'mat-icon' }, 'PDF'),
+        h('span', { class: 'mat-name' }, h('b', { title: m.name }, m.name), h('small', {}, fmtSize(m.size) + (uploads[m.id] ? '・この端末のみ（未送信）' : ''))),
+        h('button', { class: 'text-btn', onclick: () => showMaterial(work, m) }, '表示'),
+        h('button', { class: 'text-btn danger', onclick: () => deleteMaterial(work, m) }, '削除'))));
+      g.append(h('button', {
+        class: 'group-btn', style: mats.length ? 'border-top:0.5px solid var(--line)' : null,
+        onclick: () => { if (!hasTitle(work)) { toast('先に作品名を入力してください'); return; } matTarget = work; $('matFile').click(); }
+      }, '＋ 設定資料（PDF）を追加'));
+      return g;
+    }
+    $('matFile').addEventListener('change', async (e) => {
+      const files = [...e.target.files]; e.target.value = '';
+      const work = matTarget && getWork(matTarget.id); matTarget = null;
+      if (!work || !files.length) return;
+      let last = null, n = 0;
+      for (const f of files) {
+        if (f.type && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) { toast('PDFファイルを選んでください'); continue; }
+        if (f.size > MAX_PDF) { toast(`「${f.name}」は大きすぎます（50MBまで）`, 3000); continue; }
+        const id = uid();
+        try { await Files.put(id, await f.arrayBuffer()); }
+        catch { toast('保存できませんでした（容量不足の可能性があります）'); continue; }
+        const path = `${Cloud.session ? Cloud.session.user_id : 'local'}/${work.id}/${id}.pdf`;
+        work.materials = [...(work.materials || []), { id, name: f.name, size: f.size, path, added: Date.now() }];
+        uploads[id] = path; last = id; n++;
+      }
+      saveUploads();
+      if (!n) return;
+      state.prefs.mat[work.id] = last; savePrefs();
+      touch(work, { content: false }); await flush();
+      if (!state.prefs.right) { state.prefs.right = true; savePrefs(); applyPrefs(); }
+      renderView(true);
+      toast(n > 1 ? `設定資料を${n}件追加しました` : '設定資料を追加しました');
+    });
+    function showMaterial(work, m) {
+      state.prefs.mat[work.id] = m.id;
+      if (!state.prefs.right) state.prefs.right = true;
+      savePrefs(); applyPrefs(); renderPanel(true);
+    }
+    function deleteMaterial(work, m) {
+      if (!confirm(`「${m.name}」を設定資料から削除しますか？\nほかの端末からも削除されます。`)) return;
+      work.materials = (work.materials || []).filter((x) => x.id !== m.id);
+      forgetFile(m);
+      touch(work, { content: false });
+      renderView(true);
+      toast('削除しました');
+    }
+
+    // --- 右の列：PDF.js で表示（必要になったときに読み込む） ---
+    let pdfjsP = null;
+    function loadPdfJs() {
+      return pdfjsP || (pdfjsP = new Promise((res, rej) => {
+        const sc = document.createElement('script');
+        sc.src = 'vendor/pdfjs-3.11.174/pdf.min.js';
+        sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs-3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); };
+        sc.onerror = () => { pdfjsP = null; rej(new Error('pdfjs')); };
+        document.head.append(sc);
+      }));
+    }
+    let panelKey = null, pdfDoc = null, pdfZoom = 1, loadToken = 0, layoutToken = 0, pageObs = null;
+    const panelMsg = (...kids) => { $('pdfPages').innerHTML = ''; $('pdfPages').append(h('div', { class: 'pdf-msg' }, ...kids)); $('pgInfo').textContent = '– / –'; };
+    function closePdf() {
+      loadToken++; layoutToken++;
+      if (pageObs) { pageObs.disconnect(); pageObs = null; }
+      if (pdfDoc) { pdfDoc.destroy().catch(() => {}); pdfDoc = null; }
+    }
+    function renderPanel(force) {
+      const { work, type } = current();
+      if (!work) { if (panelKey) { closePdf(); panelKey = null; } return; }
+      const mats = work.materials || [];
+      const want = mats.find((m) => m.id === state.prefs.mat[work.id]) || mats[0] || null;
+      const sel = $('pdfSelect');
+      sel.innerHTML = '';
+      mats.forEach((m) => sel.append(h('option', { value: m.id }, m.name)));
+      sel.disabled = !mats.length;
+      if (want) sel.value = want.id;
+      ['prevPg', 'nextPg', 'zoomIn', 'zoomOut'].forEach((id) => { $(id).disabled = !want; });
+      if (!state.prefs.right) { if (panelKey) { closePdf(); panelKey = null; } return; } // 非表示中は読み込まない
+      const key = work.id + ':' + (want ? want.id : '') + ':' + type;
+      if (!force && key === panelKey) return;
+      panelKey = key;
+      if (want && pdfDoc && pdfDoc._matId === want.id && !force) return;
+      closePdf();
+      if (!want) {
+        panelMsg('この作品の設定資料はまだありません。', h('br'), '作品詳細の「設定資料」から PDF を追加できます。', h('br'),
+          h('button', { class: 'btn-primary', onclick: () => { if (type === 'detail') { matTarget = work; $('matFile').click(); } else openMatSection(); } }, type === 'detail' ? '＋ PDFを追加' : '作品詳細を開く'));
+        return;
+      }
+      openMaterial(want);
+    }
+    async function openMaterial(m) {
+      const token = ++loadToken;
+      panelMsg('読み込み中…');
+      try {
+        const lib = await loadPdfJs();
+        const buf = await loadMaterial(m);
+        if (token !== loadToken) return;
+        const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)), cMapUrl: 'vendor/pdfjs-3.11.174/cmaps/', cMapPacked: true }).promise;
+        if (token !== loadToken) { doc.destroy(); return; }
+        doc._matId = m.id; pdfDoc = doc; pdfZoom = 1;
+        await layoutPdf();
+      } catch (e) {
+        if (token !== loadToken) return;
+        console.warn('pdf', e);
+        panelMsg(e.storage && e.notFound ? 'この資料はまだクラウドに届いていません。追加した端末で同期が終わると表示されます。'
+          : e.storage && e.setup ? 'クラウドの保存先（ファイル）がまだ準備されていないため、この資料は追加した端末でしか開けません。'
+          : e.auth ? 'ログインし直すと表示できます。'
+          : !navigator.onLine ? 'オフラインのため読み込めません（この端末にはまだ保存されていません）。'
+          : 'PDFを開けませんでした。');
+      }
+    }
+    // ページの枠だけ先に並べ、画面の近くに来たページだけ描く（大きなPDFでもメモリを使いすぎない）
+    async function layoutPdf() {
+      const doc = pdfDoc; if (!doc) return;
+      const token = ++layoutToken;
+      const box = $('pdfPages');
+      const ratio = box.scrollHeight > box.clientHeight ? box.scrollTop / box.scrollHeight : 0;
+      const cs = getComputedStyle(box);
+      const width = Math.max(160, box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+      const slots = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i);
+        if (token !== layoutToken) return;
+        const base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (width / base.width) * pdfZoom });
+        const slot = h('div', { class: 'pdf-page', 'data-page': String(i) });
+        slot.style.width = Math.floor(vp.width) + 'px'; slot.style.height = Math.floor(vp.height) + 'px';
+        slot._page = page; slot._vp = vp;
+        slots.push(slot);
+      }
+      if (pageObs) pageObs.disconnect();
+      box.innerHTML = ''; box.append(...slots);
+      box.scrollTop = ratio * box.scrollHeight;
+      lastBoxW = box.clientWidth;
+      pageObs = new IntersectionObserver((ents) => ents.forEach((e) => (e.isIntersecting ? drawPage(e.target) : clearPage(e.target))), { root: box, rootMargin: '1000px 0px' });
+      slots.forEach((sl) => pageObs.observe(sl));
+      updatePg();
+    }
+    function drawPage(slot) {
+      if (slot._drawn) return;
+      slot._drawn = true;
+      const vp = slot._vp;
+      let dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const area = vp.width * vp.height;
+      if (area * dpr * dpr > 1.2e7) dpr = Math.sqrt(1.2e7 / area); // iOS のキャンバスの上限を超えないように
+      const c = document.createElement('canvas');
+      c.width = Math.floor(vp.width * dpr); c.height = Math.floor(vp.height * dpr);
+      slot.append(c);
+      slot._task = slot._page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null });
+      slot._task.promise.catch(() => {});
+    }
+    function clearPage(slot) {
+      if (!slot._drawn) return;
+      slot._drawn = false;
+      if (slot._task) slot._task.cancel();
+      const c = slot.querySelector('canvas');
+      if (c) { c.width = 0; c.height = 0; c.remove(); }
+    }
+    function updatePg() {
+      if (!pdfDoc) return 1;
+      const box = $('pdfPages');
+      const mid = box.scrollTop + box.clientHeight / 3;
+      let p = 1;
+      box.querySelectorAll('.pdf-page').forEach((sl) => { if (sl.offsetTop <= mid) p = +sl.dataset.page; });
+      $('pgInfo').textContent = `${p} / ${pdfDoc.numPages}`;
+      return p;
+    }
+    $('pdfPages').addEventListener('scroll', updatePg, { passive: true });
+    const goPage = (d) => {
+      if (!pdfDoc) return;
+      const p = Math.min(Math.max(updatePg() + d, 1), pdfDoc.numPages);
+      const sl = $('pdfPages').querySelector(`.pdf-page[data-page="${p}"]`);
+      if (sl) $('pdfPages').scrollTo({ top: sl.offsetTop - 12, behavior: 'smooth' });
+    };
+    $('prevPg').addEventListener('click', () => goPage(-1));
+    $('nextPg').addEventListener('click', () => goPage(1));
+    $('zoomIn').addEventListener('click', () => { if (pdfDoc) { pdfZoom = Math.min(pdfZoom + 0.25, 3); layoutPdf(); } });
+    $('zoomOut').addEventListener('click', () => { if (pdfDoc) { pdfZoom = Math.max(pdfZoom - 0.25, 0.5); layoutPdf(); } });
+    $('pdfSelect').addEventListener('change', () => { const w = current().work; if (!w) return; state.prefs.mat[w.id] = $('pdfSelect').value; savePrefs(); renderPanel(true); });
+    function openMatSection() {
+      const w = current().work; if (!w) return;
+      if (current().type !== 'detail') navigate({ type: 'detail', workId: w.id });
+      setTimeout(() => { const el = $('matSection'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 50);
+    }
+    $('manageBtn').addEventListener('click', openMatSection);
+    $('rightBtn').addEventListener('click', () => {
+      state.prefs.right = !state.prefs.right; savePrefs(); applyPrefs();
+      renderPanel(true);
+      toast(state.prefs.right ? '設定資料を表示しました' : '設定資料を非表示にしました');
+    });
+    // 幅（縦長の画面では高さ）が変わったら描き直す
+    let lastBoxW = 0, relayoutT = null;
+    if (window.ResizeObserver) new ResizeObserver(() => {
+      const w = $('pdfPages').clientWidth;
+      if (!pdfDoc || !w || Math.abs(w - lastBoxW) < 4) return;
+      clearTimeout(relayoutT); relayoutT = setTimeout(layoutPdf, 150);
+    }).observe($('pdfPages'));
+    // 区切りをドラッグして大きさを変更（端末に記憶）
+    $('splitter').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const area = $('workArea').getBoundingClientRect();
+      const col = getComputedStyle($('workArea')).flexDirection === 'column';
+      const root = document.documentElement.style;
+      const move = (ev) => {
+        if (col) { const hh = Math.min(Math.max(area.bottom - ev.clientY, 120), area.height * 0.75); state.prefs.bottomH = Math.round(hh / area.height * 100); root.setProperty('--bottom-h', state.prefs.bottomH + '%'); }
+        else { const w = Math.min(Math.max(area.right - ev.clientX, 240), area.width * 0.55); state.prefs.rightW = Math.round(w); root.setProperty('--right-w', state.prefs.rightW + 'px'); }
+      };
+      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); savePrefs(); };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    });
 
     // 表紙画像：縮小して保存
     $('coverFile').addEventListener('change', async (e) => {
@@ -1480,6 +1852,10 @@
       $('verticalBtn').classList.toggle('on', !!p.vertical);
       $('verticalBtn').textContent = p.vertical ? '横書き' : '縦書き';
       $('previewBtn').classList.toggle('on', !!p.preview);
+      document.body.classList.toggle('no-right', !p.right);
+      $('rightBtn').classList.toggle('on', !!p.right);
+      document.documentElement.style.setProperty('--right-w', (p.rightW || 400) + 'px');
+      document.documentElement.style.setProperty('--bottom-h', (p.bottomH || 45) + '%');
       document.documentElement.removeAttribute('data-theme'); // 端末のライト／ダーク設定に従う
     }
     const toggle = (key, rerender) => () => { state.prefs[key] = !state.prefs[key]; savePrefs(); applyPrefs(); if (rerender) { flush(); renderView(); } };
@@ -1665,6 +2041,9 @@
       for (const k of Object.keys(tombs)) delete tombs[k];
       saveTombs();
       ls.del('novel:works');
+      Files.clear().catch(() => {});
+      for (const k of Object.keys(uploads)) delete uploads[k];
+      fileDels.length = 0; saveUploads(); saveFileDels();
       state.works = [];
     }
     // 全作品を JSON ファイルとして端末に保存する
@@ -1725,6 +2104,11 @@
       render();
       renderAccount();
       sync();
+      // どの作品からも使われていない資料の控えを端末から消す
+      Files.keys().then((keys) => {
+        const used = new Set(state.works.flatMap((w) => (w.materials || []).map((m) => m.id)));
+        keys.forEach((k) => { if (!used.has(k) && !uploads[k]) Files.del(k).catch(() => {}); });
+      }).catch(() => {});
     }
 
     // ===== 新しい版の自動切り替え =====
