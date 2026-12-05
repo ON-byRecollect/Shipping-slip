@@ -1,6 +1,6 @@
 # のべるん データ契約書 v1（スマホ版 ⇄ PC版 共有）
 
-最終更新: 2026-12-05（案・承認待ち） ／ 対象: スマホ版（GitHub Pages：`ON-byRecollect/Shipping-slip` の `shipping-check-v8q2m9z4x.html`）と PC版（Muse Space「のべるん for Mac」slug: `noberun`）が共有する一切のデータ・業務ルール・権限・手順。
+最終更新: 2026-12-06（v1 確定・利用者承認済み） ／ 対象: スマホ版（GitHub Pages：`ON-byRecollect/Shipping-slip` の `shipping-check-v8q2m9z4x.html`）と PC版（Muse Space「のべるん for Mac」slug: `noberun`）が共有する一切のデータ・業務ルール・権限・手順。
 **この文書は Claude と Muse と利用者が従う「唯一の取り決め」。正本はコードだが、[共有]を変えたら必ずこの契約書も同時に更新し版を上げる。**
 
 ---
@@ -72,7 +72,7 @@
 ---
 
 ## 5. 共有ストア（Supabase）
-- プロジェクト/接続: `https://olnbxdfqzjjnigjlsazj.supabase.co`
+- プロジェクト/接続: `https://olnbxdfqzjjnigjlsazj.supabase.co`（Supabase 上のプロジェクト名「inventory-db」）
 - アクセス: PostgREST・Storage・Auth に **anon public キー＋ログインしたユーザーのトークン**のみ。**service_role をクライアントに置かない**。データは行レベルセキュリティ（RLS）で本人だけに制限。
 - ログイン: メールアドレス＋パスワード（Supabase Auth）。両アプリとも**同じアカウント**でログインする。
 - 本体データ: テーブル `novel_works`（1行＝1作品）＋ 履歴 `novel_work_history` ＋ Storage バケット `novel-materials`。
@@ -196,5 +196,6 @@ memoCard = { id, x, y, w, text }
 - **スマホ専用**: iPhone/iPad/Mac 向けレイアウト（設定資料は右の列／縦長画面では下の段）、縦書き、プレビュー、集中モード、文字サイズ、回転時の表示補正、ログイン画面、バックアップの書き出し。
 
 ### 付記
+- 導入記録（2026-12-05〜06）：共有DBに `supabase-save-work.sql` を実行（Muse）→ スマホ版 `APP_VERSION 2026.12.05-1` 公開（Claude）→ PC版に指示書 `docs/muse/pc-save-work-instruction.md` を適用（Muse）→ 両アプリで「別々のサブタイトルの同時編集」「同じサブタイトルの同時編集」「削除」の結果一致を確認 → `supabase-lock-direct-writes.sql` で直接の書き込みを閉じる（Muse）。
 - `chapter.created` はスマホ版だけが付ける（PC版は送らないが、§5-1 のとおり消えない）。
 - 正本はコード。[共有]を変えるたびに本書の版を上げ、両アプリへ反映する。
