@@ -769,7 +769,7 @@
       return { ...rest, chapters: w.chapters.map(({ _count, _savedTitle, ...c }) => c) };
     }
     function remoteData(w) {
-      const { _remoteVer, ...rest } = serialize(w);
+      const { _remoteVer, _baseKind, ...rest } = serialize(w);
       return rest;
     }
     const setSaveState = (t) => { $('saveState').textContent = t; const s = $('syncState'); if (s) s.textContent = t; };
@@ -823,6 +823,7 @@
         showCloudState('ok');
       } catch (e) {
         if (e.auth) { showCloudState('auth'); showLogin(true); }
+        else if (e.code === 'PGRST202') { showCloudState('notable'); toast('クラウドの保存用の関数（save_work）がまだ作成されていません', 4000); }
         else if (e.code === 'PGRST205' || e.code === '42P01' || e.status === 404) { showCloudState('notable'); toast('クラウドの保存先（テーブル）がまだ作成されていません', 4000); }
         else { console.warn('sync failed', e); showCloudState('offline'); }
       } finally {
@@ -888,45 +889,42 @@
       }
     }
 
-    // 端末 → クラウド（バージョンが一致するときだけ上書き＝他端末の変更を消さない）
+    // 端末 → クラウド：保存はクラウドの関数 save_work だけで行う（データ契約書 §7）
+    // 他の端末でも変更されていたら、関数の中でサブタイトル単位に合わせ込んだ版が返ってくる
+    const rpc = (fn, args) => Cloud.rest('rpc/' + fn, { method: 'POST', body: JSON.stringify(args) });
     async function pushWork(w) {
-      const ver = Math.max(Date.now(), (w._remoteVer || 0) + 1);
-      const body = { data: remoteData(w), updated_at: ver, deleted: false };
-      if (w._remoteVer == null) {
-        try {
-          await Cloud.rest(TABLE, { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id: w.id, ...body }) });
-        } catch (e) {
-          if (e.status === 409) return resolveConflict(w);
-          throw e;
+      const g = gen[w.id];
+      const res = await rpc('save_work', { p_id: w.id, p_base_ver: w._remoteVer == null ? null : w._remoteVer, p_data: remoteData(w), p_base_kind: w._baseKind === 'sent' ? 'sent' : 'saved' });
+      if (res.status === 'saved') {
+        w._remoteVer = res.ver; w._baseKind = 'saved';
+        await DB.put(serialize(w));
+      } else if (res.status === 'merged') {
+        if (gen[w.id] === g && !dirty.has(w.id)) {
+          await applyRemote({ id: w.id, data: res.data, updated_at: res.ver });
+          refreshAfterRemote();
+        } else {
+          // 送信中にも編集していた：手元の版を残し、「送った版」を基準にもう一度送る
+          w._remoteVer = res.ver; w._baseKind = 'sent';
+          await DB.put(serialize(w));
+          markPending(w.id); savePending();
         }
-      } else {
-        const rows = await Cloud.rest(`${TABLE}?id=eq.${w.id}&updated_at=eq.${w._remoteVer}&select=id`, {
-          method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(body)
-        });
-        if (!rows || !rows.length) return resolveConflict(w);
+        if (res.copies) toast('別の端末と同じサブタイトルを同時に編集していたため、もう一方を「（別の端末の版）」として残しました', 5000);
+      } else if (res.status === 'conflict') {
+        await resolveConflict(w, res);
       }
-      w._remoteVer = ver;
-      await DB.put(serialize(w));
     }
     async function pushDelete(id, ver) {
       if (ver == null) return; // クラウドに送る前に削除したもの
-      await Cloud.rest(`${TABLE}?id=eq.${id}&updated_at=eq.${ver}`, {
-        method: 'PATCH', headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ data: {}, deleted: true, updated_at: Math.max(Date.now(), ver + 1) })
-      });
-      // 他の端末で先に編集されていた場合は削除されず、次の同期で戻ってくる
+      await rpc('delete_work', { p_id: id, p_base_ver: ver });
+      // 他の端末で先に編集されていた場合（status: changed）は削除されず、次の同期で戻ってくる
     }
-    // 同じ作品を別の端末でも変更していた場合：クラウドの版を採用し、この端末の版はコピーとして残す
-    async function resolveConflict(w) {
-      const rows = await Cloud.rest(`${TABLE}?select=id,data,updated_at,deleted&id=eq.${w.id}`);
-      const remote = rows && rows[0];
-      if (!remote) { w._remoteVer = null; return pushWork(w); }
-      if (remote.deleted) { w._remoteVer = remote.updated_at; return pushWork(w); } // 他端末で削除→この端末の版で復活
-      const copy = { ...serialize(w), id: uid(), title: (w.title || '無題の作品') + '（この端末の版）', created: Date.now(), _remoteVer: null };
+    // 合わせ込みの基準が見つからないとき（ふつうは起きない）：クラウドの版を採用し、この端末の版はコピーとして残す
+    async function resolveConflict(w, res) {
+      const copy = { ...serialize(w), id: uid(), title: (w.title || '無題の作品') + '（この端末の版）', created: Date.now(), _remoteVer: null, _baseKind: 'saved' };
       markSaved(copy);
       state.works.push(copy);
       await DB.put(serialize(copy));
-      await applyRemote(remote);
+      await applyRemote({ id: w.id, data: res.data, updated_at: res.ver });
       await pushWork(copy);
       refreshAfterRemote();
       toast('別の端末での変更と重なったため、この端末の版を「（この端末の版）」として残しました', 5000);
