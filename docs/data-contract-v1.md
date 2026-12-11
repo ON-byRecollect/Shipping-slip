@@ -201,5 +201,6 @@ memoCard = { id, x, y, w, text }
 ### 付記
 - 導入記録（2026-12-05〜06）：共有DBに `supabase-save-work.sql` を実行（Muse）→ スマホ版 `APP_VERSION 2026.12.05-1` 公開（Claude）→ PC版に指示書 `docs/muse/pc-save-work-instruction.md` を適用（Muse）→ 両アプリで「別々のサブタイトルの同時編集」「同じサブタイトルの同時編集」「削除」の結果一致を確認 → `supabase-lock-direct-writes.sql` で直接の書き込みを閉じる（Muse）。
 - 改訂（2026-12-11）：履歴の整理用に `supabase-prune-history.sql`（`prune_work_history`）を追加（Muse が実行）。§4・§5-2・§6・§9 を更新。
+- 改訂（2026-12-11）：PC版の `trimWorkHistory` を `prune_work_history` 呼び出しに切り替え（指示書 `docs/muse/pc-trim-history-instruction.txt`・Muse が適用）。保持は各作品の最新40件に統一。
 - `chapter.created` はスマホ版だけが付ける（PC版は送らないが、§5-1 のとおり消えない）。
 - 正本はコード。[共有]を変えるたびに本書の版を上げ、両アプリへ反映する。

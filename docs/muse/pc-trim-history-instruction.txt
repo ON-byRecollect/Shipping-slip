@@ -1,0 +1,97 @@
+【Claude発行／対象: PC版 ／ 分類: PC専用 ／ 契約書: v1 ／ 承認済み】
+のべるん for Mac（Space slug: noberun）変更指示書：trimWorkHistory を prune_work_history 呼び出しに切り替える（データ契約書 v1 §5-2・2026-12-11 改訂）
+
+【前提】共有DBに prune_work_history が追加済み（確認値 fn_exists 1／user_can_call true／anon_can_call false／direct_delete false）。
+【方針】以下をこのとおりに適用する。改変・追加の「改善」はしない。対象は server/src/actions.ts の trimWorkHistory だけ。
+【目的】作品履歴の整理を、表への直接 DELETE（権限がないため成立しない）から、クラウド関数 prune_work_history の呼び出しに変える。保持件数は各作品の最新40件（関数側で固定）に統一する。
+
+■ 0. 事前確認（当てはまったら適用せずに報告）
+・client/src のどこかで trimWorkHistory の戻り値の項目（status・message 以外）を使っている。
+・server/src/actions.ts に cloudRpc・CloudFail・validToken のどれかが無い。
+
+■ 1. server/src/actions.ts：trimWorkHistory を丸ごと置き換える
+既存の「trimWorkHistory: defineAction({ ... }),」のブロック全体を削除し、同じ場所に次を入れる。
+（このブロックの外にある関数・定数は、使われなくなっても削除しない。）
+
+  trimWorkHistory: defineAction({
+    description:
+      "Prunes old rows of the cloud work history (novel_work_history) by calling the cloud function prune_work_history (data contract v1 §5-2): keeps the newest 40 rows of each work and deletes only older rows. Never deletes from the table directly, never touches novel_works or the sync state, and runs only when called.",
+    request: z.object({}),
+    response: z.object({
+      status: z.enum(["ok", "signed-out", "auth", "error"]),
+      deleted: z.number(),
+      keep: z.number(),
+      message: z.string(),
+    }),
+    async handler(ctx) {
+      const token = await validToken(ctx);
+      if (!token) {
+        return { status: "signed-out" as const, deleted: 0, keep: 40, message: "ログインしていません" };
+      }
+      try {
+        const r = await cloudRpc<{ status: string; deleted: number; dry_run: boolean; keep: number }>(
+          token,
+          "prune_work_history",
+          { p_dry_run: false },
+        );
+        const deleted = Number(r?.deleted ?? 0);
+        const keep = Number(r?.keep ?? 40);
+        return {
+          status: "ok" as const,
+          deleted,
+          keep,
+          message:
+            deleted > 0
+              ? `作品履歴の古い行を${deleted}件削除しました（各作品の最新${keep}件を保持）`
+              : `削除対象はありませんでした（各作品の最新${keep}件を保持）`,
+        };
+      } catch (e) {
+        if (e instanceof CloudFail && e.status === 401) {
+          return {
+            status: "auth" as const,
+            deleted: 0,
+            keep: 40,
+            message: "ログインの有効期限が切れました。ログインし直してください",
+          };
+        }
+        const detail = e instanceof CloudFail ? `（${e.code || `HTTP ${e.status}`}：${e.message}）` : "";
+        return { status: "error" as const, deleted: 0, keep: 40, message: `作品履歴の整理に失敗しました${detail}` };
+      }
+    },
+  }),
+
+■ 2. ビルド
+通常どおりビルドし、型エラーが無いことを確認する。
+
+■ 3. メモリクリーンスペース（runAllAudits 項目9）の定義文の差し替え案
+（のべるんのコードではないため、利用者の判断で同スペースの定義に反映する文案）
+・項目9-5 の説明
+  変更前：作品履歴を作品ごとの最新1件に保ちます
+  変更後：のべるん for Mac の trimWorkHistory を引数なしで呼び、クラウド関数 prune_work_history 経由で、作品履歴を各作品の最新40件に保ちます（それより古い行だけを削除。表の直接削除はしない）。status が ok なら成功で、deleted 0 は正常（通常の結果）。signed-out／auth はログインが必要、error は失敗として報告します。
+・キャパシティ算出の条項
+  変更前：のべるんの作品履歴の削除権限が未付与の間は −3点
+  変更後：（削除権限は 2026-12-11 に付与済みのため、この条項は削除する）。代わりに「9-5 の trimWorkHistory が error または auth を返した週は −3点」とする。signed-out の扱い（減点するか）は利用者の判断で決める。
+
+■ 4. 適用後の確認（この初回呼び出しが、未実施だった「手順3：アプリ経由のRPC呼び出し確認」を兼ねる）
+確認の間は、どの端末でも作品を編集・同期しないこと。
+(1) Supabase の SQL Editor で、呼び出し前の状態を記録する：
+
+select
+  (select count(*) from public.novel_works) as works,
+  (select max(updated_at) from public.novel_works) as max_ver,
+  (select md5(string_agg(id || ':' || updated_at || ':' || deleted, ',' order by id)) from public.novel_works) as works_sig,
+  (select count(*) from public.novel_work_history) as history_rows,
+  (select count(*) from (select row_number() over (partition by user_id, work_id order by id desc) rn
+     from public.novel_work_history) t where rn > 40) as rows_over_40;
+
+(2) のべるん for Mac で trimWorkHistory を1回呼ぶ（サインイン状態で）。
+期待値：status "ok"／deleted 0（rows_over_40 が 0 のため）／keep 40／message「削除対象はありませんでした（各作品の最新40件を保持）」
+(3) もう一度 (1) を実行し、works・max_ver・works_sig・history_rows がすべて呼び出し前と同じなら OK（novel_works 無変更・履歴も無変更）。
+※(1) の rows_over_40 が 0 でなかった場合は、deleted がその数と一致し、history_rows がその数だけ減っていれば OK。works・max_ver・works_sig は変わらないこと。
+
+■ 5. 結果が違ったとき
+・status "signed-out"：Mac でサインインしていない → サインインしてやり直す
+・status "auth"：ログインの期限切れ → サインインし直してやり直す
+・status "error" で PGRST202：関数が見つからない（共有DB側の未反映）→ Claude に報告
+・status "error" で 42501（permission denied for function）：関数の実行権限の問題 → Claude に報告
+・status "error" で 28000（not authenticated）：トークンが渡っていない → Claude に報告
