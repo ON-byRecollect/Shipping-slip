@@ -1,0 +1,19 @@
+【Claude発行／対象: 共有DB ／ 分類: 共有 ／ 契約書: v1 ／ 承認済み】
+データ契約書 v1 の控えを次のとおり更新してください（2026-12-11 改訂）。
+
+1. 冒頭「最終更新」→「2026-12-11（v1 改訂：履歴の整理 prune_work_history を追加・利用者承認済み）」
+
+2. §4 Muse のランタイムの行で、「同期（save_work / delete_work の呼び出しを含む）、」の直後に追加：
+「履歴の整理（prune_work_history の呼び出し。週1回の定期実行を含み、毎回の承認は不要）、」
+
+3. §5-2 の「アプリは読み取り専用（復旧に使える）。」の次に1行追加：
+「- 例外：古い行の削除は prune_work_history(p_dry_run) だけで行える。消えるのは「本人の行のうち、各作品の新しい40件を超えた行」に限られ、件数は関数内で固定されている。表への直接の DELETE は不可（権限なし）。p_dry_run: true は件数を数えるだけで消さない。通常は save_work が40件に整理しているため、削除0件が正常。」
+
+4. §6 enum に1行追加：
+「- prune_work_history の戻り: {status: "ok", deleted: 件数, dry_run: true|false, keep: 40}」
+
+5. §9 禁止事項に1行追加：
+「- novel_work_history を直接 DELETE / UPDATE する（削除は prune_work_history 経由のみ）。」
+
+6. 付記に1行追加：
+「- 改訂（2026-12-11）：履歴の整理用に supabase-prune-history.sql（prune_work_history）を追加（Muse が実行）。§4・§5-2・§6・§9 を更新。」
