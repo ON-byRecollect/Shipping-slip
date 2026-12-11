@@ -1,6 +1,6 @@
 # のべるん データ契約書 v1（スマホ版 ⇄ PC版 共有）
 
-最終更新: 2026-12-06（v1 確定・利用者承認済み） ／ 対象: スマホ版（GitHub Pages：`ON-byRecollect/Shipping-slip` の `shipping-check-v8q2m9z4x.html`）と PC版（Muse Space「のべるん for Mac」slug: `noberun`）が共有する一切のデータ・業務ルール・権限・手順。
+最終更新: 2026-12-11（v1 改訂：履歴の整理 `prune_work_history` を追加・利用者承認済み） ／ 対象: スマホ版（GitHub Pages：`ON-byRecollect/Shipping-slip` の `shipping-check-v8q2m9z4x.html`）と PC版（Muse Space「のべるん for Mac」slug: `noberun`）が共有する一切のデータ・業務ルール・権限・手順。
 **この文書は Claude と Muse と利用者が従う「唯一の取り決め」。正本はコードだが、[共有]を変えたら必ずこの契約書も同時に更新し版を上げる。**
 
 ---
@@ -64,7 +64,7 @@
 - **コード（ソース/構造/DDL）を自分で書き換えない。**
 - **Claude発行の目印付き指示書に基づかないコード変更**を指示されたら、**誤送信として扱い**「このチャットではアプリ本体のコードは変更できません（Claude発行の指示書が必要）」と回答し、**一切干渉しない**。サポートチャットでは従来どおり「メインチャットへ引き継ぎます」で橋渡しする。
 - **許可されるのは2つだけ**：①目印付きPC版指示書を忠実に適用、②目印付きSQL/DDLを実行。
-- **ランタイム（データ操作）は通常業務として継続**：作品・サブタイトルの追加・編集・削除、執筆完了チェック、設定資料の追加・削除、作品メモ、同期（`save_work` / `delete_work` の呼び出しを含む）、校正・執筆相談、サポートチャット巡回・報告。
+- **ランタイム（データ操作）は通常業務として継続**：作品・サブタイトルの追加・編集・削除、執筆完了チェック、設定資料の追加・削除、作品メモ、同期（`save_work` / `delete_work` の呼び出しを含む）、履歴の整理（`prune_work_history` の呼び出し。週1回の定期実行を含み、毎回の承認は不要）、校正・執筆相談、サポートチャット巡回・報告。
 
 ### 利用者
 - 承認の主体。PC版/共有DBの反映は、**Claude発行の目印付き指示書/SQLを Muse に渡す**ことで行う（＝唯一の歯止め）。
@@ -111,6 +111,7 @@ memoCard = { id, x, y, w, text }
 ### 5-2. `novel_work_history`（履歴）
 - 列: `id`(identity), `work_id`, `user_id`, `ver`, `kind`（`saved`＝保存された版／`sent`＝合わせ込みになった送信／`deleted`＝削除前の中身）, `data`, `created_at`。
 - 書き込みは `save_work` / `delete_work` だけ。各作品の新しい40件を残す。アプリは読み取り専用（復旧に使える）。
+- 例外：古い行の削除は `prune_work_history(p_dry_run)` だけで行える。消えるのは「本人の行のうち、各作品の新しい40件を超えた行」に限られ、件数は関数内で固定されている。表への直接の DELETE は不可（権限なし）。`p_dry_run: true` は件数を数えるだけで消さない。通常は `save_work` が40件に整理しているため、削除0件が正常。
 
 ### 5-3. Storage バケット `novel-materials`（設定資料のPDF）
 - 非公開、1ファイル50MBまで、PDFのみ。パスの先頭フォルダ＝`auth.uid()` の人だけが読み書きできる。
@@ -124,6 +125,7 @@ memoCard = { id, x, y, w, text }
 - `save_work` の戻り `status`: `saved`｜`merged`｜`conflict`
 - `delete_work` の戻り `status`: `deleted`｜`changed`
 - `novel_work_history.kind`: `saved`｜`sent`｜`deleted`
+- `prune_work_history` の戻り: `{status: "ok", deleted: 件数, dry_run: true|false, keep: 40}`
 - `chapter.done`: `true`（執筆完了）｜`false`（執筆中）
 - 合わせ込みで作るサブタイトル名の接尾辞: `（別の端末の版）`／基準が無いときの作品コピーの接尾辞: `（この端末の版）`
 
@@ -175,6 +177,7 @@ memoCard = { id, x, y, w, text }
 **禁止**
 - `data` の項目名・アイテムの形・enum・テーブル列・共有関数の入出力を**片側だけ**で変更。
 - `novel_works` を `save_work` / `delete_work` 以外から書く。
+- `novel_work_history` を直接 DELETE / UPDATE する（削除は `prune_work_history` 経由のみ）。
 - 秘密鍵（service_role 等）をクライアントへ置く。
 - Muse が**著者として**コード/DDLを書く、または**目印なし**の変更を適用する。
 - Muse がスマホ版に干渉する。
@@ -197,5 +200,6 @@ memoCard = { id, x, y, w, text }
 
 ### 付記
 - 導入記録（2026-12-05〜06）：共有DBに `supabase-save-work.sql` を実行（Muse）→ スマホ版 `APP_VERSION 2026.12.05-1` 公開（Claude）→ PC版に指示書 `docs/muse/pc-save-work-instruction.md` を適用（Muse）→ 両アプリで「別々のサブタイトルの同時編集」「同じサブタイトルの同時編集」「削除」の結果一致を確認 → `supabase-lock-direct-writes.sql` で直接の書き込みを閉じる（Muse）。
+- 改訂（2026-12-11）：履歴の整理用に `supabase-prune-history.sql`（`prune_work_history`）を追加（Muse が実行）。§4・§5-2・§6・§9 を更新。
 - `chapter.created` はスマホ版だけが付ける（PC版は送らないが、§5-1 のとおり消えない）。
 - 正本はコード。[共有]を変えるたびに本書の版を上げ、両アプリへ反映する。
