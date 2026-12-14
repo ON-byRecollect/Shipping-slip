@@ -1,5 +1,7 @@
 # のべるん データ契約書 v1（スマホ版 ⇄ PC版 共有）
 
+> **この版は 2026-12-14 に v2（`docs/data-contract-v2.md`）へ置き換わりました。** 現在の取り決めは v2 を参照。
+
 最終更新: 2026-12-11（v1 改訂：履歴の整理 `prune_work_history` を追加・利用者承認済み） ／ 対象: スマホ版（GitHub Pages：`ON-byRecollect/Shipping-slip` の `shipping-check-v8q2m9z4x.html`）と PC版（Muse Space「のべるん for Mac」slug: `noberun`）が共有する一切のデータ・業務ルール・権限・手順。
 **この文書は Claude と Muse と利用者が従う「唯一の取り決め」。正本はコードだが、[共有]を変えたら必ずこの契約書も同時に更新し版を上げる。**
 
